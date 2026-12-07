@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+<div class="heading"><h1>{{ title }}</h1></div>
+<div class="panel form-panel"><form method="post">{% csrf_token %}{{ form.as_p }}<button>{{ button }}</button></form></div>
+{% endblock %}

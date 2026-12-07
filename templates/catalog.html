@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block content %}
+<div class="heading"><div><p class="eyebrow">Исследования и наблюдения</p><h1>Каталог данных</h1><p class="muted">{{ page.paginator.count }} файлов найдено</p></div>{% if role != 'auditor' %}<a class="button" href="{% url 'dataset_new' %}">Добавить набор</a>{% endif %}</div>
+<form method="get" class="panel filters">
+<div class="search"><label for="q">Поиск по названию, описанию или научному показателю</label><input id="q" name="q" value="{{ request.GET.q }}" placeholder="Например, температура воздуха"></div>
+<div class="filter-row">
+<label>Категория<select name="category"><option value="">Все категории</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Тип<select name="kind"><option value="">Все типы</option>{% for k in kinds %}<option {% if request.GET.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+<label>Лаборатория<select name="department"><option value="">Все лаборатории</option>{% for d in departments %}<option {% if request.GET.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+<label>Статус<select name="status"><option value="">Все</option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Активные</option><option value="archived" {% if request.GET.status == 'archived' %}selected{% endif %}>В архиве</option></select></label>
+</div><details><summary>Размеры, дата обращения и сортировка</summary><div class="filter-row">
+<label>От, байт<input type="number" name="min" min="0" value="{{ request.GET.min }}"></label><label>До, байт<input type="number" min="0" name="max" value="{{ request.GET.max }}"></label>
+<label>Последнее обращение до<input type="date" name="before" value="{{ request.GET.before }}"></label>
+<label>Сортировка<select name="sort"><option value="new">Новые первыми</option><option value="name" {% if request.GET.sort == 'name' %}selected{% endif %}>По алфавиту</option><option value="size" {% if request.GET.sort == 'size' %}selected{% endif %}>По убыванию объёма</option><option value="quality" {% if request.GET.sort == 'quality' %}selected{% endif %}>По доле ошибок</option><option value="access" {% if request.GET.sort == 'access' %}selected{% endif %}>По обращению</option></select></label>
+</div></details><div class="actions"><button>Найти</button><a href="{% url 'catalog' %}">Сбросить</a></div>
+</form>
+<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Набор / файл</th><th>Лаборатория</th><th>Тип</th><th>Размер</th><th>Обращение</th><th>Статус</th></tr></thead><tbody>
+{% for f in page %}<tr><td><a class="title-link" href="{% url 'detail' f.dataset_id %}">{{ f.dataset.title }}</a><small>{{ f.filename }} · версия {{ f.version }}</small></td><td>{{ f.dataset.department|default:"Не указано" }}</td><td><span class="tag">{{ f.kind|upper }}</span></td><td>{{ f.size|filesizeformat }}</td><td>{{ f.last_access|date:"d.m.Y"|default:"Неизвестно" }}</td><td>{{ f.get_status_display }}</td></tr>{% empty %}<tr><td colspan="6">Подходящих файлов нет. Измените условия поиска или добавьте набор.</td></tr>{% endfor %}</tbody></table></div>
+{% include 'pagination.html' %}</div>
+{% if datasets %}<section class="panel"><h2>Карточки без файлов</h2>{% for d in datasets %}<p><a href="{% url 'detail' d.pk %}">{{ d.title }}</a></p>{% endfor %}</section>{% endif %}
+{% endblock %}

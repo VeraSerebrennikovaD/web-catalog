@@ -1,0 +1,28 @@
+{% load static %}
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Каталог научных данных{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'app.css' %}"><script src="{% static 'app.js' %}" defer></script></head>
+<body>
+{% if user.is_authenticated %}
+<aside class="sidebar">
+<a class="brand" href="/">Science<span>Catalog</span></a><p class="brand-note">Каталог научных данных</p>
+<nav aria-label="Главное меню">
+<a href="/" {% if request.path == '/' %}class="selected"{% endif %}>Обзор</a>
+<a href="{% url 'catalog' %}" {% if '/catalog/' in request.path or '/datasets/' in request.path %}class="selected"{% endif %}>Каталог данных</a>
+<a href="{% url 'lifecycle' %}">Запросы и архив</a>
+{% if can_manage %}<a href="{% url 'sources' %}">Источники</a><a href="{% url 'categories' %}">Категории и сроки</a><a href="{% url 'preferences' %}">Параметры расчёта</a>{% endif %}
+{% if can_admin %}<a href="{% url 'backups' %}">Резервные копии</a><a href="{% url 'users' %}">Пользователи</a>{% endif %}
+{% if can_audit %}<a href="{% url 'journal' %}">Журнал событий</a>{% endif %}
+<a href="{% url 'about' %}">Об авторе</a>
+</nav>
+<div class="account"><strong>{{ user.username }}</strong><span>{{ user.profile.get_role_display|default:"Администратор" }}</span>
+<form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button">Выйти</button></form></div>
+</aside>
+{% endif %}
+<main class="{% if not user.is_authenticated %}guest{% endif %}">
+{% if user.is_authenticated %}<div class="topline">Научная организация <span>Рабочее пространство</span></div>{% endif %}
+{% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body></html>
