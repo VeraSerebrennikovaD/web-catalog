@@ -1,4 +1,5 @@
 from collections import defaultdict
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.utils import timezone
 from .models import Configuration, DataFile
@@ -106,7 +107,13 @@ def calculate(owner=None):
                          if str(f.id) in candidates and blob_path(f.id).exists())
     problem_bytes = sum(blob_path(f.id).stat().st_size for f in files
                         if str(f.id) in problem_union and blob_path(f.id).exists())
+    quality_fractions = {key: quality[key] / max(quality["rows"], 1)
+                         for key in ("missing", "invalid", "anomaly", "contradiction", "affected")}
+    backup_bytes = sum(p.stat().st_size for p in (settings.DATA_DIR / "backups").glob("*.backup"))
     return {
+        "quality_fractions": quality_fractions, "metadata_bad_fraction": metadata_bad / max(count, 1),
+        "backup_storage_bytes": backup_bytes,
+        "backup_cost": backup_bytes / 1e9 * cfg.price, "backup_energy": backup_bytes / 1e9 * cfg.energy,
         "method": "1.0", "at": now.isoformat(), "count": count, "users": User.objects.count(),
         "bytes": total, "physical_bytes": physical, "active_bytes": active,
         "compression_ratio": round(total / compressed, 3) if compressed else None,
