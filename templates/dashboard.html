@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">Состояние коллекции</p><h1>Экологичность данных</h1><p class="muted">{% if role == 'owner' %}Показатели ваших наборов{% else %}Показатели всех лабораторий{% endif %}</p></div>
+<div class="actions">{% if role != 'auditor' %}<form action="{% url 'measure' %}" method="post">{% csrf_token %}<button>Сохранить измерение</button></form>{% endif %}
+{% if can_audit %}<a class="button secondary" href="{% url 'report' %}">Отчёт CSV</a><a href="{% url 'report' %}?format=json">JSON</a>{% endif %}</div></div>
+<div class="kpis">
+<div class="kpi emphasis"><span>Индекс экологичности</span><strong>{{ data.index|default_if_none:"—" }}<small>/ 100</small></strong><p>Больше — лучше</p></div>
+<div class="kpi"><span>Объём коллекции</span><strong>{{ data.bytes|filesizeformat }}</strong><p>{{ data.count }} файлов · {{ data.users }} пользователей</p></div>
+<div class="kpi"><span>Полные дубликаты</span><strong>{{ data.duplicates }}</strong><p>Лишние экземпляры</p></div>
+<div class="kpi"><span>Давно не использовались</span><strong>{{ data.dark }}</strong><p>Порог {{ data.parameters.dark_days }} дней</p></div>
+</div>
+<div class="grid-two">
+<section class="panel"><h2>Объём по категориям</h2><canvas id="category-chart" height="210" aria-label="Объём данных по категориям"></canvas>
+{% for name,value in data.by_category.items %}<div class="stat"><span>{{ name }}</span><strong>{{ value|filesizeformat }}</strong></div>{% empty %}<p class="muted">Добавьте первый набор в каталог.</p>{% endfor %}</section>
+<section class="panel"><h2>История измерений</h2><canvas id="history-chart" height="210" aria-label="Изменение индекса экологичности"></canvas>
+<p class="muted">История пополняется при сохранении измерения. Масштаб индекса от 0 до 100.</p></section>
+</div>
+<div class="grid-two">
+<section class="panel"><h2>Хранение за месяц</h2>
+<div class="stat"><span>Размер зашифрованных файлов</span><strong>{{ data.physical_bytes|filesizeformat }}</strong></div>
+<div class="stat"><span>Стоимость</span><strong>{{ data.cost_month|floatformat:8 }} ₽</strong></div>
+<div class="stat"><span>Оценочное энергопотребление</span><strong>{{ data.energy_month|floatformat:10 }} кВт·ч</strong></div>
+<div class="stat"><span>Избыточные и неактуальные данные</span><strong>{{ data.problem_cost|floatformat:8 }} ₽</strong></div>
+<div class="stat"><span>Их энергопотребление</span><strong>{{ data.problem_energy|floatformat:10 }} кВт·ч</strong></div>
+<p class="muted">{{ data.parameters.source }}. Источники и резервные копии учитываются отдельно от управляемой коллекции.</p></section>
+<section class="panel"><h2>Возможное освобождение места</h2><p class="large">{{ data.saving_physical_bytes|filesizeformat }}</p>
+<p>Прогноз после рассмотрения дубликатов и истёкших сроков хранения.</p>
+<div class="stat"><span>Экономия в месяц</span><strong>{{ data.saving_cost|floatformat:8 }} ₽</strong></div>
+<div class="stat"><span>Снижение энергопотребления</span><strong>{{ data.saving_energy|floatformat:10 }} кВт·ч</strong></div>
+<p class="muted">Пересечения учтены однократно. Из группы копий сохраняется один экземпляр. Архивирование на том же диске сохраняет общий объём.</p></section>
+</div>
+<details class="panel"><summary>Все показатели и границы расчёта</summary>
+<div class="grid-two inner">
+<div><h3>Избыточность и актуальность</h3>
+<div class="stat"><span>Коэффициент сжимаемости</span><strong>{{ data.compression_ratio|default_if_none:"—" }}</strong></div>
+<div class="stat"><span>Доля дубликатов по числу файлов</span><strong>{{ data.duplicate_fraction|floatformat:3 }}</strong></div>
+<div class="stat"><span>Доля резервных копий</span><strong>{{ data.backup_fraction|floatformat:3 }}</strong></div>
+<div class="stat"><span>Доля производных копий</span><strong>{{ data.derived_fraction|floatformat:3 }}</strong></div>
+<div class="stat"><span>Доля неактивных файлов</span><strong>{{ data.dark_fraction|floatformat:3 }}</strong></div>
+<div class="stat"><span>Доля с истёкшим сроком</span><strong>{{ data.expired_fraction|floatformat:3 }}</strong></div>
+<div class="stat"><span>Средний / максимальный возраст, дни</span><strong>{{ data.average_age_days|default_if_none:"—" }} / {{ data.max_age_days|default_if_none:"—" }}</strong></div>
+</div><div><h3>Качество</h3>
+<div class="stat"><span>Неполные описания файлов / все файлы</span><strong>{{ data.metadata_bad }} / {{ data.count }}</strong></div>
+<div class="stat"><span>Строк CSV проверено</span><strong>{{ data.quality.rows }}</strong></div>
+<div class="stat"><span>Строк с пропусками / неверным форматом</span><strong>{{ data.quality.missing }} / {{ data.quality.invalid }}</strong></div>
+<div class="stat"><span>Строк с аномалиями / противоречиями</span><strong>{{ data.quality.anomaly }} / {{ data.quality.contradiction }}</strong></div>
+<div class="stat"><span>Строк с любой проблемой</span><strong>{{ data.quality.affected }}</strong></div>
+<p class="muted">Доли строк рассчитываются от числа проверенных строк CSV. Пересечения входят в объединённый показатель один раз.</p>
+<p class="muted">Неизвестны дата создания у {{ data.unknown_created }} файлов, последнее обращение у {{ data.unknown_access }}. Содержимое {{ data.unprofiled }} файлов не проверялось правилами CSV.</p>
+</div></div>
+<h3>Распределение по типам и лабораториям</h3><div class="grid-two inner"><div>{% for name,value in data.by_type.items %}<div class="stat"><span>{{ name }}</span><strong>{{ value|filesizeformat }}</strong></div>{% endfor %}</div><div>{% for name,value in data.by_department.items %}<div class="stat"><span>{{ name }}</span><strong>{{ value|filesizeformat }}</strong></div>{% endfor %}</div>
+<h3>Групповые оценки от 0 до 1</h3>{% for key,value in data.scores.items %}<div class="stat"><span>{{ key }}</span><strong>{{ value|floatformat:3 }}</strong></div>{% endfor %}
+<p>Индекс = 100 × (1 − сумма произведений групповых оценок и их весов). Начальные веса равны 0,25. Оценка объёма — превышение плановой ёмкости, ограниченное единицей. Методика 1.0.</p>
+</details>
+<section class="panel"><h2>Рекомендации</h2>
+<div class="table-wrap"><table><thead><tr><th>Файл</th><th>Действие</th><th>Объём данных</th></tr></thead><tbody>
+{% for item in data.recommendations %}<tr><td><a href="{% url 'detail' item.dataset %}">{{ item.name }}</a></td><td>{{ item.reason }}</td><td>{{ item.bytes|filesizeformat }}</td></tr>
+{% empty %}<tr><td colspan="3">По текущим правилам рекомендаций нет.</td></tr>{% endfor %}</tbody></table></div></section>
+{% if data.duplicate_groups %}<section class="panel"><h2>Группы одинаковых файлов</h2>{% for group in data.duplicate_groups %}<div class="duplicate"><code>{{ group.sha256|truncatechars:24 }}</code>{% for file in group.files %}<a href="{% url 'detail' file.dataset %}">{{ file.name }}</a>{% if can_manage and not forloop.first %}<form action="{% url 'file_action' file.id %}" method="post">{% csrf_token %}<button class="secondary small" name="action" value="duplicate">Подтвердить дубликат</button></form>{% endif %}{% endfor %}</div>{% endfor %}</section>{% endif %}
+<section class="panel"><h2>Динамика объёма и групповых оценок</h2><canvas id="volume-chart" height="200" aria-label="Динамика объёма данных"></canvas>
+<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Объём</th><th>Индекс</th><th>Объём</th><th>Избыточность</th><th>Актуальность</th><th>Качество</th></tr></thead><tbody>{% for item in history %}<tr><td>{{ item.created_at|date:"d.m H:i" }}</td><td>{{ item.result.bytes|filesizeformat }}</td><td>{{ item.result.index|default_if_none:"—" }}</td><td>{{ item.result.scores.volume|floatformat:3 }}</td><td>{{ item.result.scores.redundancy|floatformat:3 }}</td><td>{{ item.result.scores.freshness|floatformat:3 }}</td><td>{{ item.result.scores.quality|floatformat:3 }}</td></tr>{% empty %}<tr><td colspan="7">Сохраните первое измерение.</td></tr>{% endfor %}</tbody></table></div></section>
+{{ charts|json_script:"chart-data" }}
+{% endblock %}

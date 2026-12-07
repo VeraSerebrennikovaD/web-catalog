@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="panel"><h1>База восстановлена</h1><p>Проверено файлов {{ report.files_verified }}. SQL-база, связи и документные профили восстановлены.</p><a class="button" href="{% url 'login' %}">Войти в восстановленный каталог</a></section>{% endblock %}
