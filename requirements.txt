@@ -1,0 +1,4 @@
+Django==5.2.20
+tinydb==4.9.0
+cryptography==51.0.1
+filelock==4.3.3
