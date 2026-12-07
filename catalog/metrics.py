@@ -89,6 +89,10 @@ def calculate(owner=None):
     for group in groups.values():
         if len(group) > 1 and all(str(f.id) in candidates for f in group):
             candidates.discard(str(group[0].id))
+    for recommendation in recommendations:
+        if recommendation["action"] == "delete" and recommendation["file"] not in candidates:
+            recommendation.update(action="review", bytes=0,
+                                  reason="Сохранить экземпляр группы до пересмотра срока хранения")
     saved = sum(f.size for f in files if str(f.id) in candidates)
     redundant_union = duplicate_ids | backup_ids | derived_ids
     stale_union = dark_ids | expired_ids

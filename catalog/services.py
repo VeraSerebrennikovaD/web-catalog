@@ -167,10 +167,11 @@ def execute_action(item, actor, accept):
         raise ValueError("Этот запрос уже обработан.")
     file = item.file
     if accept:
-        if file.status == "deleted":
+        if file.status == "deleted" and item.action != "delete":
             raise ValueError("Файл уже удалён.")
-        read_file(file)  # Verify bytes before changing the recorded state.
-        if item.action == "delete" and file.duplicate_confirmed:
+        if file.status != "deleted":
+            read_file(file)  # Verify bytes before changing the recorded state.
+        if item.action == "delete" and file.duplicate_confirmed and file.status != "deleted":
             if not DataFile.objects.filter(sha256=file.sha256).exclude(pk=file.pk).exclude(status="deleted").exists():
                 raise ValueError("Оставляемая копия отсутствует. Повторите анализ дубликатов.")
         if item.action == "archive":

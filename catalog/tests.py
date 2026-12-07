@@ -293,3 +293,38 @@ class CatalogTests(TransactionTestCase):
         self.assertEqual(response.status_code, 403)
         self.users["owner"].profile.refresh_from_db()
         self.assertEqual(self.users["owner"].profile.role, "owner")
+
+    def test_compressed_archive_download_and_backup(self):
+        from .services import archive_file
+        archive_file(self.file)
+        self.file.refresh_from_db()
+        self.assertEqual(self.file.status, "archived")
+        self.assertEqual(read_file(self.file), self.raw)
+        full = create_backup("full", self.users["admin"])
+        self.assertEqual(verify_backup(full, self.users["admin"])["files_verified"], 1)
+
+    def test_delete_retry_completes_after_interruption(self):
+        item = request_action(self.file, "delete", self.users["owner"], "Контроль сбоя")
+        with patch("catalog.services.remove_profile", side_effect=OSError("disk")):
+            with self.assertRaises(OSError):
+                execute_action(item, self.users["admin"], True)
+        item.refresh_from_db()
+        self.assertEqual(item.state, "pending")
+        execute_action(item, self.users["admin"], True)
+        item.refresh_from_db()
+        self.assertEqual(item.state, "done")
+        self.assertFalse(blob_path(self.file.pk).exists())
+
+    def test_retention_rejection_is_not_recreated(self):
+        self.file.created_at = timezone.now() - timedelta(days=500)
+        self.file.save()
+        retention_tick()
+        item = ActionRequest.objects.get(file=self.file, action="delete")
+        execute_action(item, self.users["admin"], False)
+        self.assertEqual(retention_tick()["requested"], 0)
+
+    def test_index_matches_manual_weighted_result(self):
+        # One file, complete metadata, 1 anomalous row out of 2. Quality score = (0 + .5)/2.
+        result = calculate()
+        self.assertEqual(result["index"], 93.75)
+        self.assertEqual(result["quality_fractions"]["anomaly"], .5)

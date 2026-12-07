@@ -1,0 +1,520 @@
+{
+  "data": "Синтетические наблюдения команды demo, 6 наборов, 8 исходных файлов",
+  "before": {
+    "quality_fractions": {
+      "missing": 0.004166666666666667,
+      "invalid": 0.0,
+      "anomaly": 0.025,
+      "contradiction": 0.004166666666666667,
+      "affected": 0.03333333333333333
+    },
+    "metadata_bad_fraction": 0.125,
+    "backup_storage_bytes": 0,
+    "backup_cost": 0.0,
+    "backup_energy": 0.0,
+    "method": "1.0",
+    "at": "2026-12-07T11:47:49.842585+00:00",
+    "count": 8,
+    "users": 4,
+    "bytes": 4818,
+    "physical_bytes": 7232,
+    "active_bytes": 4818,
+    "compression_ratio": 2.728,
+    "by_type": {
+      "csv": 4818
+    },
+    "by_category": {
+      "Наблюдения": 1795,
+      "Эксперименты": 1211,
+      "Отчёты": 1812
+    },
+    "by_department": {
+      "Лаборатория климата": 2993,
+      "Лаборатория экологии": 1825
+    },
+    "duplicates": 2,
+    "duplicate_fraction": 0.25,
+    "backup_fraction": 0.25,
+    "derived_fraction": 0.0,
+    "dark": 5,
+    "dark_fraction": 0.625,
+    "expired": 1,
+    "expired_fraction": 0.125,
+    "average_age_days": 246.3,
+    "max_age_days": 930.0,
+    "unknown_access": 0,
+    "unknown_created": 0,
+    "unprofiled": 0,
+    "metadata_bad": 1,
+    "quality": {
+      "rows": 240,
+      "missing": 1,
+      "invalid": 0,
+      "anomaly": 6,
+      "contradiction": 1,
+      "affected": 8
+    },
+    "scores": {
+      "volume": 0.0,
+      "redundancy": 0.24678289746782897,
+      "freshness": 0.625,
+      "quality": 0.07916666666666666
+    },
+    "weights": {
+      "volume": 0.25,
+      "redundancy": 0.25,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "index": 76.23,
+    "duplicate_groups": [
+      {
+        "sha256": "098a9de76bb118ba4865e2ae31f553545a27dfbcda2dd2f7b253faae5b07f907",
+        "files": [
+          {
+            "id": "64b11188-a916-4f72-92ef-9ee70ebc5948",
+            "name": "observations_1.csv",
+            "dataset": 1
+          },
+          {
+            "id": "8d5635d7-1c0b-4369-974a-a416d006c203",
+            "name": "observations_1_copy.csv",
+            "dataset": 1
+          }
+        ]
+      },
+      {
+        "sha256": "2c946a986b8c7cc6d342c7463f9fedddc95d03fa2a5d22e33032fbd775ad4c9a",
+        "files": [
+          {
+            "id": "66179e2c-f8ac-413f-991a-c04be5b18ed5",
+            "name": "observations_3.csv",
+            "dataset": 3
+          },
+          {
+            "id": "0d028eb4-b6c7-43f9-9c81-e8a1811b6214",
+            "name": "observations_3_copy.csv",
+            "dataset": 3
+          }
+        ]
+      }
+    ],
+    "recommendations": [
+      {
+        "file": "c92c66e4-c811-4c07-81a3-60d041e2908a",
+        "dataset": 2,
+        "name": "observations_2.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "32f33416-374a-43ca-8d5c-e97bda29bd9f",
+        "dataset": 4,
+        "name": "observations_4.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "7ad170f6-2458-492a-a9a9-526a8b86f73d",
+        "dataset": 6,
+        "name": "observations_6.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "8d5635d7-1c0b-4369-974a-a416d006c203",
+        "dataset": 1,
+        "name": "observations_1_copy.csv",
+        "reason": "Полная копия, сохранить первый экземпляр группы",
+        "action": "delete",
+        "bytes": 594
+      },
+      {
+        "file": "0d028eb4-b6c7-43f9-9c81-e8a1811b6214",
+        "dataset": 3,
+        "name": "observations_3_copy.csv",
+        "reason": "Полная копия, сохранить первый экземпляр группы",
+        "action": "delete",
+        "bytes": 595
+      },
+      {
+        "file": "66179e2c-f8ac-413f-991a-c04be5b18ed5",
+        "dataset": 3,
+        "name": "observations_3.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "0d028eb4-b6c7-43f9-9c81-e8a1811b6214",
+        "dataset": 3,
+        "name": "observations_3_copy.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "32f33416-374a-43ca-8d5c-e97bda29bd9f",
+        "dataset": 4,
+        "name": "observations_4.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "eeb3c7ea-ea99-4d78-a510-6d716a341611",
+        "dataset": 5,
+        "name": "observations_5.csv",
+        "reason": "Истёк срок хранения, требуется решение администратора",
+        "action": "delete",
+        "bytes": 615
+      },
+      {
+        "file": "7ad170f6-2458-492a-a9a9-526a8b86f73d",
+        "dataset": 6,
+        "name": "observations_6.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      }
+    ],
+    "candidate_ids": [
+      "0d028eb4-b6c7-43f9-9c81-e8a1811b6214",
+      "8d5635d7-1c0b-4369-974a-a416d006c203",
+      "eeb3c7ea-ea99-4d78-a510-6d716a341611"
+    ],
+    "saving_bytes": 1804,
+    "saving_physical_bytes": 2708,
+    "cost_month": 2.1696e-05,
+    "energy_month": 1.4464e-07,
+    "saving_cost": 8.124e-06,
+    "saving_energy": 5.416e-08,
+    "problem_cost": 1.6308e-05,
+    "problem_energy": 1.0872000000000001e-07,
+    "parameters": {
+      "dark_days": 180,
+      "capacity_gb": 1.0,
+      "price": 3.0,
+      "energy": 0.02,
+      "source": "Учебные допущения для демонстрации, заменить показателями выбранного хранилища"
+    }
+  },
+  "after_deduplication": {
+    "quality_fractions": {
+      "missing": 0.005555555555555556,
+      "invalid": 0.0,
+      "anomaly": 0.03333333333333333,
+      "contradiction": 0.005555555555555556,
+      "affected": 0.044444444444444446
+    },
+    "metadata_bad_fraction": 0.16666666666666666,
+    "backup_storage_bytes": 40484,
+    "backup_cost": 0.000121452,
+    "backup_energy": 8.0968e-07,
+    "method": "1.0",
+    "at": "2026-12-07T11:47:49.917706+00:00",
+    "count": 6,
+    "users": 4,
+    "bytes": 3629,
+    "physical_bytes": 5456,
+    "active_bytes": 3629,
+    "compression_ratio": 2.729,
+    "by_type": {
+      "csv": 3629
+    },
+    "by_category": {
+      "Наблюдения": 1201,
+      "Эксперименты": 1211,
+      "Отчёты": 1217
+    },
+    "by_department": {
+      "Лаборатория климата": 1804,
+      "Лаборатория экологии": 1825
+    },
+    "duplicates": 0,
+    "duplicate_fraction": 0.0,
+    "backup_fraction": 0.0,
+    "derived_fraction": 0.0,
+    "dark": 4,
+    "dark_fraction": 0.6666666666666666,
+    "expired": 1,
+    "expired_fraction": 0.16666666666666666,
+    "average_age_days": 283.3,
+    "max_age_days": 930.0,
+    "unknown_access": 0,
+    "unknown_created": 0,
+    "unprofiled": 0,
+    "metadata_bad": 1,
+    "quality": {
+      "rows": 180,
+      "missing": 1,
+      "invalid": 0,
+      "anomaly": 6,
+      "contradiction": 1,
+      "affected": 8
+    },
+    "scores": {
+      "volume": 0.0,
+      "redundancy": 0.0,
+      "freshness": 0.6666666666666666,
+      "quality": 0.10555555555555556
+    },
+    "weights": {
+      "volume": 0.25,
+      "redundancy": 0.25,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "index": 80.69,
+    "duplicate_groups": [],
+    "recommendations": [
+      {
+        "file": "c92c66e4-c811-4c07-81a3-60d041e2908a",
+        "dataset": 2,
+        "name": "observations_2.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "32f33416-374a-43ca-8d5c-e97bda29bd9f",
+        "dataset": 4,
+        "name": "observations_4.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "7ad170f6-2458-492a-a9a9-526a8b86f73d",
+        "dataset": 6,
+        "name": "observations_6.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "66179e2c-f8ac-413f-991a-c04be5b18ed5",
+        "dataset": 3,
+        "name": "observations_3.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "32f33416-374a-43ca-8d5c-e97bda29bd9f",
+        "dataset": 4,
+        "name": "observations_4.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "eeb3c7ea-ea99-4d78-a510-6d716a341611",
+        "dataset": 5,
+        "name": "observations_5.csv",
+        "reason": "Истёк срок хранения, требуется решение администратора",
+        "action": "delete",
+        "bytes": 615
+      },
+      {
+        "file": "7ad170f6-2458-492a-a9a9-526a8b86f73d",
+        "dataset": 6,
+        "name": "observations_6.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      }
+    ],
+    "candidate_ids": [
+      "eeb3c7ea-ea99-4d78-a510-6d716a341611"
+    ],
+    "saving_bytes": 615,
+    "saving_physical_bytes": 932,
+    "cost_month": 1.6368e-05,
+    "energy_month": 1.0912e-07,
+    "saving_cost": 2.796e-06,
+    "saving_energy": 1.864e-08,
+    "problem_cost": 1.098e-05,
+    "problem_energy": 7.320000000000001e-08,
+    "parameters": {
+      "dark_days": 180,
+      "capacity_gb": 1.0,
+      "price": 3.0,
+      "energy": 0.02,
+      "source": "Учебные допущения для демонстрации, заменить показателями выбранного хранилища"
+    }
+  },
+  "after_metadata": {
+    "quality_fractions": {
+      "missing": 0.005555555555555556,
+      "invalid": 0.0,
+      "anomaly": 0.03333333333333333,
+      "contradiction": 0.005555555555555556,
+      "affected": 0.044444444444444446
+    },
+    "metadata_bad_fraction": 0.0,
+    "backup_storage_bytes": 40484,
+    "backup_cost": 0.000121452,
+    "backup_energy": 8.0968e-07,
+    "method": "1.0",
+    "at": "2026-12-07T11:47:49.925262+00:00",
+    "count": 6,
+    "users": 4,
+    "bytes": 3629,
+    "physical_bytes": 5456,
+    "active_bytes": 3629,
+    "compression_ratio": 2.729,
+    "by_type": {
+      "csv": 3629
+    },
+    "by_category": {
+      "Наблюдения": 1201,
+      "Эксперименты": 1211,
+      "Отчёты": 1217
+    },
+    "by_department": {
+      "Лаборатория климата": 1804,
+      "Лаборатория экологии": 1825
+    },
+    "duplicates": 0,
+    "duplicate_fraction": 0.0,
+    "backup_fraction": 0.0,
+    "derived_fraction": 0.0,
+    "dark": 4,
+    "dark_fraction": 0.6666666666666666,
+    "expired": 1,
+    "expired_fraction": 0.16666666666666666,
+    "average_age_days": 283.3,
+    "max_age_days": 930.0,
+    "unknown_access": 0,
+    "unknown_created": 0,
+    "unprofiled": 0,
+    "metadata_bad": 0,
+    "quality": {
+      "rows": 180,
+      "missing": 1,
+      "invalid": 0,
+      "anomaly": 6,
+      "contradiction": 1,
+      "affected": 8
+    },
+    "scores": {
+      "volume": 0.0,
+      "redundancy": 0.0,
+      "freshness": 0.6666666666666666,
+      "quality": 0.022222222222222223
+    },
+    "weights": {
+      "volume": 0.25,
+      "redundancy": 0.25,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "index": 82.78,
+    "duplicate_groups": [],
+    "recommendations": [
+      {
+        "file": "c92c66e4-c811-4c07-81a3-60d041e2908a",
+        "dataset": 2,
+        "name": "observations_2.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "32f33416-374a-43ca-8d5c-e97bda29bd9f",
+        "dataset": 4,
+        "name": "observations_4.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "7ad170f6-2458-492a-a9a9-526a8b86f73d",
+        "dataset": 6,
+        "name": "observations_6.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "66179e2c-f8ac-413f-991a-c04be5b18ed5",
+        "dataset": 3,
+        "name": "observations_3.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "32f33416-374a-43ca-8d5c-e97bda29bd9f",
+        "dataset": 4,
+        "name": "observations_4.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      },
+      {
+        "file": "eeb3c7ea-ea99-4d78-a510-6d716a341611",
+        "dataset": 5,
+        "name": "observations_5.csv",
+        "reason": "Истёк срок хранения, требуется решение администратора",
+        "action": "delete",
+        "bytes": 615
+      },
+      {
+        "file": "7ad170f6-2458-492a-a9a9-526a8b86f73d",
+        "dataset": 6,
+        "name": "observations_6.csv",
+        "reason": "Давно не использовался, предложить архивирование",
+        "action": "archive",
+        "bytes": 0
+      }
+    ],
+    "candidate_ids": [
+      "eeb3c7ea-ea99-4d78-a510-6d716a341611"
+    ],
+    "saving_bytes": 615,
+    "saving_physical_bytes": 932,
+    "cost_month": 1.6368e-05,
+    "energy_month": 1.0912e-07,
+    "saving_cost": 2.796e-06,
+    "saving_energy": 1.864e-08,
+    "problem_cost": 1.098e-05,
+    "problem_energy": 7.320000000000001e-08,
+    "parameters": {
+      "dark_days": 180,
+      "capacity_gb": 1.0,
+      "price": 3.0,
+      "energy": 0.02,
+      "source": "Учебные допущения для демонстрации, заменить показателями выбранного хранилища"
+    }
+  },
+  "expected_raw_saving": 1189,
+  "actual_raw_saving": 1189,
+  "expected_physical_saving": 1776,
+  "actual_physical_saving": 1776,
+  "archive_before": 908,
+  "archive_after": 396,
+  "full_restore": {
+    "files_verified": 8,
+    "users_restored": 4,
+    "chain_length": 1,
+    "database_integrity": "ok",
+    "foreign_keys": "ok",
+    "profiles": "ok"
+  },
+  "incremental_restore": {
+    "files_verified": 7,
+    "users_restored": 4,
+    "chain_length": 2,
+    "database_integrity": "ok",
+    "foreign_keys": "ok",
+    "profiles": "ok"
+  },
+  "live_full_restore": "passed",
+  "live_incremental_restore": "passed",
+  "download_after_restore": "passed"
+}

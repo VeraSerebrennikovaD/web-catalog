@@ -218,6 +218,7 @@ def apply_backup(backup, actor):
 def recover_interrupted_restore():
     marker = settings.DATA_DIR / "restore_pending.json"
     if not marker.exists():
+        shutil.rmtree(settings.DATA_DIR / "restore_previous", ignore_errors=True)
         return
     old = settings.DATA_DIR / "restore_previous"
     for name in ("catalog.sqlite3", "profiles.enc", "files"):
