@@ -43,7 +43,8 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "science_catalog.wsgi.application"
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3",
-                         "NAME": DATA_DIR / "catalog.sqlite3", "OPTIONS": {"timeout": 30}}}
+                         "NAME": DATA_DIR / "catalog.sqlite3", "OPTIONS": {"timeout": 30},
+                         "TEST": {"NAME": DATA_DIR / "test.sqlite3"}}}
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

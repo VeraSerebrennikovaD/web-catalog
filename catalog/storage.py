@@ -1,4 +1,5 @@
 """Encrypted files and document profiles share the application's workspace lock."""
+import gzip
 import hashlib
 import json
 import os
@@ -45,8 +46,17 @@ def blob_path(file_id):
     return settings.DATA_DIR / "files" / (str(file_id) + ".enc")
 
 
+def decode_blob(encrypted):
+    payload = cipher().decrypt(encrypted)
+    if payload.startswith(b"SCAT1\0gzip\0"):
+        return gzip.decompress(payload[11:])
+    if payload.startswith(b"SCAT1\0plain\0"):
+        return payload[12:]
+    return payload
+
+
 def read_file(file):
-    raw = cipher().decrypt(blob_path(file.id).read_bytes())
+    raw = decode_blob(blob_path(file.id).read_bytes())
     if digest(raw) != file.sha256:
         raise ValueError("Контрольная сумма файла не совпадает. Восстановите файл из копии.")
     return raw

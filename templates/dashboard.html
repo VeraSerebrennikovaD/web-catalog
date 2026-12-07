@@ -22,12 +22,12 @@
 <div class="stat"><span>Оценочное энергопотребление</span><strong>{{ data.energy_month|floatformat:10 }} кВт·ч</strong></div>
 <div class="stat"><span>Избыточные и неактуальные данные</span><strong>{{ data.problem_cost|floatformat:8 }} ₽</strong></div>
 <div class="stat"><span>Их энергопотребление</span><strong>{{ data.problem_energy|floatformat:10 }} кВт·ч</strong></div>
-<p class="muted">{{ data.parameters.source }}. Источники и резервные копии учитываются отдельно от управляемой коллекции.</p></section>
+<div class="stat"><span>Резервные точки, отдельно</span><strong>{{ data.backup_storage_bytes|filesizeformat }}</strong></div><div class="stat"><span>Их стоимость / энергия</span><strong>{{ data.backup_cost|floatformat:8 }} ₽ / {{ data.backup_energy|floatformat:10 }} кВт·ч</strong></div><p class="muted">{{ data.parameters.source }}. Источники и резервные копии учитываются отдельно от управляемой коллекции.</p></section>
 <section class="panel"><h2>Возможное освобождение места</h2><p class="large">{{ data.saving_physical_bytes|filesizeformat }}</p>
 <p>Прогноз после рассмотрения дубликатов и истёкших сроков хранения.</p>
 <div class="stat"><span>Экономия в месяц</span><strong>{{ data.saving_cost|floatformat:8 }} ₽</strong></div>
 <div class="stat"><span>Снижение энергопотребления</span><strong>{{ data.saving_energy|floatformat:10 }} кВт·ч</strong></div>
-<p class="muted">Пересечения учтены однократно. Из группы копий сохраняется один экземпляр. Архивирование на том же диске сохраняет общий объём.</p></section>
+<p class="muted">Пересечения учтены однократно. Из группы копий сохраняется один экземпляр. Архивирование сжимает содержимое. Его фактический эффект виден в новом измерении.</p></section>
 </div>
 <details class="panel"><summary>Все показатели и границы расчёта</summary>
 <div class="grid-two inner">
@@ -45,6 +45,8 @@
 <div class="stat"><span>Строк с пропусками / неверным форматом</span><strong>{{ data.quality.missing }} / {{ data.quality.invalid }}</strong></div>
 <div class="stat"><span>Строк с аномалиями / противоречиями</span><strong>{{ data.quality.anomaly }} / {{ data.quality.contradiction }}</strong></div>
 <div class="stat"><span>Строк с любой проблемой</span><strong>{{ data.quality.affected }}</strong></div>
+<div class="stat"><span>Доля строк с пропусками / неверным форматом</span><strong>{{ data.quality_fractions.missing|floatformat:3 }} / {{ data.quality_fractions.invalid|floatformat:3 }}</strong></div>
+<div class="stat"><span>Доля строк с аномалиями / противоречиями</span><strong>{{ data.quality_fractions.anomaly|floatformat:3 }} / {{ data.quality_fractions.contradiction|floatformat:3 }}</strong></div>
 <p class="muted">Доли строк рассчитываются от числа проверенных строк CSV. Пересечения входят в объединённый показатель один раз.</p>
 <p class="muted">Неизвестны дата создания у {{ data.unknown_created }} файлов, последнее обращение у {{ data.unknown_access }}. Содержимое {{ data.unprofiled }} файлов не проверялось правилами CSV.</p>
 </div></div>

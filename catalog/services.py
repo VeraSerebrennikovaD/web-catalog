@@ -51,7 +51,7 @@ def add_file(dataset, filename, data, actor, purpose="original", dates=None):
         setattr(file, key, value)
     path = blob_path(file.id)
     try:
-        atomic_write(path, cipher().encrypt(data))
+        atomic_write(path, cipher().encrypt(b"SCAT1\0plain\0" + data))
         put_profile(file.id, profile)
         with transaction.atomic():
             file.save()
@@ -154,6 +154,14 @@ def request_action(file, action, actor, reason):
     return item
 
 
+def archive_file(file):
+    # The encrypted payload records its format, so recovery can always identify compression.
+    raw = read_file(file)
+    atomic_write(blob_path(file.id), cipher().encrypt(b"SCAT1\0gzip\0" + gzip.compress(raw, mtime=0)))
+    file.status = "archived"
+    file.save(update_fields=["status"])
+
+
 def execute_action(item, actor, accept):
     if item.state != "pending":
         raise ValueError("Этот запрос уже обработан.")
@@ -165,8 +173,11 @@ def execute_action(item, actor, accept):
         if item.action == "delete" and file.duplicate_confirmed:
             if not DataFile.objects.filter(sha256=file.sha256).exclude(pk=file.pk).exclude(status="deleted").exists():
                 raise ValueError("Оставляемая копия отсутствует. Повторите анализ дубликатов.")
-        file.status = "archived" if item.action == "archive" else "deleted"
-        file.save(update_fields=["status"])
+        if item.action == "archive":
+            archive_file(file)
+        else:
+            file.status = "deleted"
+            file.save(update_fields=["status"])
         if item.action == "delete":
             # A tombstone is durable before unlinking, allowing cleanup after interrupted deletion.
             blob_path(file.id).unlink(missing_ok=True)
@@ -184,15 +195,15 @@ def retention_tick(actor=None):
         category = file.dataset.category
         if (file.status == "active" and category.auto_archive and file.last_access
                 and (now - file.last_access).total_seconds() >= category.archive_days * 86400):
-            read_file(file)
-            file.status = "archived"
-            file.save(update_fields=["status"])
+            archive_file(file)
             archived += 1
             audit(actor, "Автоархивирование", file.id, f"Неактивность {category.archive_days} дней")
         if file.created_at and (now - file.created_at).total_seconds() >= category.retention_days * 86400:
-            existed = ActionRequest.objects.filter(file=file, action="delete", state="pending").exists()
-            request_action(file, "delete", actor, "Истёк срок хранения по категории")
-            requested += not existed
+            existed = ActionRequest.objects.filter(file=file, action="delete",
+                                                    state__in=["pending", "rejected"]).exists()
+            if not existed:
+                request_action(file, "delete", actor, "Истёк срок хранения по категории")
+                requested += 1
     # Retrying interrupted physical deletion is idempotent.
     for file in DataFile.objects.filter(status="deleted"):
         blob_path(file.id).unlink(missing_ok=True)

@@ -12,7 +12,7 @@ from django.db import connections
 from django.utils import timezone
 from .models import Backup, DataFile
 from .services import audit
-from .storage import atomic_write, blob_path, cipher, digest
+from .storage import atomic_write, blob_path, cipher, digest, decode_blob
 
 
 def backup_path(identifier):
@@ -152,7 +152,7 @@ def restore_to_directory(backup, destination):
         for file_id, checksum in rows:
             normalized = str(uuid.UUID(file_id))
             encrypted = (stage / "files" / (normalized + ".enc")).read_bytes()
-            if digest(cipher().decrypt(encrypted)) != checksum or normalized not in profile_ids:
+            if digest(decode_blob(encrypted)) != checksum or normalized not in profile_ids:
                 raise ValueError("Нарушена целостность файла или его профиля.")
         expected = set(chain[0][0]["files"])
         actual = {p.stem for p in (stage / "files").glob("*.enc")}
