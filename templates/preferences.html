@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<div class="heading"><h1>Параметры расчёта</h1></div><section class="panel form-panel"><form method="post" action="{% url 'preferences' %}" novalidate>{% csrf_token %}{% include 'form_fields.html' %}<div class="actions"><button class="primary">Сохранить</button></div></form></section>{% include 'category_settings.html' %}{% endblock %}
