@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 cd "$(dirname "$0")"
-if [ ! -x .venv/bin/python ]; then
-  python3 -m venv .venv
-fi
-.venv/bin/python -m pip install -r requirements.txt
-exec .venv/bin/python launch.py
+# Select the base Python even when a virtual environment is active in the shell.
+catalog_python="$(python3 -c 'import sys; print(sys._base_executable)')"
+"$catalog_python" install_dependencies.py
+exec "$catalog_python" launch.py
