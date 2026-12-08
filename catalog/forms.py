@@ -23,6 +23,7 @@ class DatasetForm(forms.ModelForm):
         model = Dataset
         fields = ("title", "description", "authors", "laboratory", "subject", "keywords",
                   "category", "start_date", "end_date")
+        help_texts = {"category": "Определяет срок хранения файлов и перевод в архив. Срок хранения отсчитывается от создания файла, архивирование — от последнего обращения."}
         widgets = {"start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
                    "end_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
                    "description": forms.Textarea(attrs={"rows": 3})}

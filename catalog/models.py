@@ -69,9 +69,12 @@ class Membership(models.Model):
 
 class Category(models.Model):
     name = models.CharField("Название", max_length=120, unique=True)
-    archive_days = models.PositiveIntegerField("Переводить в архив после дней без обращений", default=180)
+    archive_days = models.PositiveIntegerField("Переводить в архив после дней без обращений", default=90)
     auto_archive = models.BooleanField("Автоматически переводить в архив", default=True)
     retention_days = models.PositiveIntegerField("Срок хранения с даты создания, дней", default=365)
+
+    class Meta:
+        ordering = ["retention_days", "name"]
 
     def __str__(self):
         return self.name
@@ -86,7 +89,7 @@ class Dataset(models.Model):
                                    blank=True, on_delete=models.PROTECT, related_name="datasets")
     subject = models.CharField("Научное направление", max_length=120, blank=True)
     keywords = models.CharField("Ключевые слова", max_length=300, blank=True)
-    category = models.ForeignKey(Category, verbose_name="Категория", on_delete=models.PROTECT)
+    category = models.ForeignKey(Category, verbose_name="Категория хранения", on_delete=models.PROTECT)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     start_date = models.DateField("Начало наблюдений", null=True, blank=True)
     end_date = models.DateField("Конец наблюдений", null=True, blank=True)
@@ -146,7 +149,7 @@ class Source(models.Model):
     name = models.CharField("Название", max_length=120)
     folder = models.CharField("Папка внутри runtime/inbox", max_length=240)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Владелец", on_delete=models.PROTECT)
-    category = models.ForeignKey(Category, verbose_name="Категория", on_delete=models.PROTECT)
+    category = models.ForeignKey(Category, verbose_name="Категория хранения", on_delete=models.PROTECT)
     department = models.CharField("Лаборатория", max_length=120)
     laboratory = models.ForeignKey(Laboratory, verbose_name="Лаборатория", null=True,
                                    blank=True, on_delete=models.PROTECT)
