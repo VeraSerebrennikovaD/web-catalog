@@ -1,5 +1,0 @@
-{% extends 'base.html' %}{% block content %}<div class="heading"><h1>Источники данных</h1></div>
-<section class="panel"><p>Поместите папку лаборатории внутрь <code>{{ inbox }}</code>. Укажите её относительное имя при подключении.</p>
-<p class="muted">При инвентаризации создаётся управляемая зашифрованная копия каждого файла. Исходная папка принадлежит источнику.</p>
-<div class="table-wrap"><table><thead><tr><th>Источник</th><th>Папка</th><th>Лаборатория</th><th>Последняя проверка</th><th>Действие</th></tr></thead><tbody>{% for s in sources %}<tr><td>{{ s.name }}</td><td>{{ s.folder }}</td><td>{{ s.department }}</td><td>{{ s.scanned_at|date:"d.m.Y H:i"|default:"Не запускалась" }}</td><td><form action="{% url 'scan' s.pk %}" method="post">{% csrf_token %}<button class="secondary small">Инвентаризация</button></form></td></tr>{% empty %}<tr><td colspan="5">Источники ещё не подключены.</td></tr>{% endfor %}</tbody></table></div></section>
-<section class="panel form-panel"><h2>Подключить папку</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button>Подключить</button></form></section>{% endblock %}
