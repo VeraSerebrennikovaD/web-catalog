@@ -27,6 +27,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "catalog.middleware.PasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -46,10 +47,8 @@ DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3",
                          "NAME": DATA_DIR / "catalog.sqlite3", "OPTIONS": {"timeout": 30},
                          "TEST": {"NAME": DATA_DIR / "test.sqlite3"}}}
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+     "OPTIONS": {"min_length": 3}},
 ]
 LANGUAGE_CODE = "ru"
 TIME_ZONE = "Europe/Moscow"
@@ -58,7 +57,7 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/login/"
-LOGIN_REDIRECT_URL = "/"
+LOGIN_REDIRECT_URL = "/catalog/"
 LOGOUT_REDIRECT_URL = "/login/"
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
@@ -66,5 +65,5 @@ X_FRAME_OPTIONS = "DENY"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 55 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 MAX_FILE_BYTES = 50 * 1024 * 1024
-AUTHOR_CONTACT = os.environ.get("CATALOG_AUTHOR_CONTACT", "")
-PROJECT_FINISHED = os.environ.get("CATALOG_FINISHED", "")
+AUTHOR_CONTACT = os.environ.get("CATALOG_AUTHOR_CONTACT") or "233491@edu.fa.ru"
+PROJECT_FINISHED = os.environ.get("CATALOG_FINISHED") or "9 декабря 2026 года"
