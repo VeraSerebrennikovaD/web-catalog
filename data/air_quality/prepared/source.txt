@@ -1,0 +1,5 @@
+Air Quality — UCI Machine Learning Repository. Автор: Saverio De Vito.
+DOI: https://doi.org/10.24432/C59K5F
+Исходник: https://archive.ics.uci.edu/dataset/360/air%2Bquality
+Наблюдения реальные; тестовые ошибки, копии, отдел и даты использования смоделированы.
+Полное описание преобразований и атрибуция — data/air_quality/SOURCE.md.
