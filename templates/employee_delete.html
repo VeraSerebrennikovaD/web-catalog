@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<a class="breadcrumb" href="{% url 'organization' %}?person={{ employee.pk }}">← Карточка сотрудника</a>
+<div class="heading"><h1>Удаление сотрудника</h1></div>
+<section class="panel form-panel"><h2>{{ employee.profile.display_name }}</h2><p>Учётная запись, членство в лабораториях и личные права доступа будут удалены. Вход под логином {{ employee.username }} станет недоступен. Записи в журнале сохранятся.</p>
+<form method="post">{% csrf_token %}
+{% if needs_transfer %}<p>Наборов: {{ dataset_count }} / источников: {{ source_count }}. Их файлы сохранятся у выбранного сотрудника.</p><div class="form-field"><label for="successor">Кому передать данные *</label><select id="successor" name="successor" required><option value="">Выберите сотрудника</option>{% for person in successors %}<option value="{{ person.pk }}">{{ person.profile.display_name }} / {{ person.username }}</option>{% endfor %}</select></div>{% endif %}
+<label class="check"><input type="checkbox" name="confirm" value="yes" required>Подтверждаю полное удаление учётной записи</label><div class="actions"><button class="danger">Удалить сотрудника</button><a href="{% url 'organization' %}?person={{ employee.pk }}">Отмена</a></div></form></section>{% endblock %}

@@ -1,28 +1,39 @@
-{% load static %}
+{% load catalog_ui %}
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Каталог научных данных{% endblock %}</title>
-<link rel="stylesheet" href="{% static 'app.css' %}"><script src="{% static 'app.js' %}" defer></script></head>
-<body>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#292638">
+<title>{% block title %}Научный каталог{% endblock %}</title>
+<link rel="stylesheet" href="{% asset 'catalog.css' %}">
+<script src="{% asset 'catalog.js' %}" defer></script>
+</head>
+<body class="{% if user.is_authenticated %}workspace{% else %}guest-page{% endif %}">
 {% if user.is_authenticated %}
-<aside class="sidebar">
-<a class="brand" href="/">Science<span>Catalog</span></a><p class="brand-note">Каталог научных данных</p>
-<nav aria-label="Главное меню">
-<a href="/" {% if request.path == '/' %}class="selected"{% endif %}>Обзор</a>
-<a href="{% url 'catalog' %}" {% if '/catalog/' in request.path or '/datasets/' in request.path %}class="selected"{% endif %}>Каталог данных</a>
-<a href="{% url 'lifecycle' %}">Запросы и архив</a>
-{% if can_manage %}<a href="{% url 'sources' %}">Источники</a><a href="{% url 'categories' %}">Категории и сроки</a><a href="{% url 'preferences' %}">Параметры расчёта</a>{% endif %}
-{% if can_admin %}<a href="{% url 'backups' %}">Резервные копии</a><a href="{% url 'users' %}">Пользователи</a>{% endif %}
-{% if can_audit %}<a href="{% url 'journal' %}">Журнал событий</a>{% endif %}
-<a href="{% url 'about' %}">Об авторе</a>
-</nav>
-<div class="account"><strong>{{ user.username }}</strong><span>{{ user.profile.get_role_display|default:"Администратор" }}</span>
-<form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button">Выйти</button></form></div>
-</aside>
+<a class="skip-link" href="#content">К содержимому</a>
+<header class="site-header">
+  <div class="masthead">
+    <a class="brand" href="{% url 'catalog' %}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Научный<br>каталог</span></a>
+    <div class="account"><span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span><span class="account-name"><strong>{{ user.username }}</strong><small>{{ user.profile.get_role_display|default:"Администратор" }}</small></span><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="logout" title="Выйти" aria-label="Выйти">{% include 'icon.html' with name='logout' %}</button></form></div>
+    {% if not password_change_required %}<button class="nav-toggle" type="button" aria-expanded="true" aria-controls="main-nav">Меню {% include 'icon.html' with name='menu' %}</button>{% endif %}
+  </div>
+  {% if not password_change_required %}{% with current=request.resolver_match.url_name %}
+  <nav id="main-nav" class="navigation" aria-label="Главное меню">
+    <a href="{% url 'catalog' %}" {% if current == 'catalog' or current == 'detail' or current == 'dataset_new' or current == 'dataset_edit' or current == 'rules' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='catalog' %}Каталог</a>
+    <a href="{% url 'dashboard' %}" {% if current == 'dashboard' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='chart' %}Состояние данных</a>
+    <a href="{% url 'organization' %}" {% if current == 'organization' or current == 'employee_new' or current == 'employee_edit' or current == 'structure_new' or current == 'structure_edit' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='catalog' %}Сотрудники</a>
+    {% if can_admin %}<a href="{% url 'backups' %}" {% if current == 'backups' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='backup' %}Резервные копии</a>{% endif %}
+    {% if can_audit %}<a href="{% url 'journal' %}" {% if current == 'journal' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='journal' %}Журнал</a>{% endif %}
+    {% if can_manage %}<a href="{% url 'preferences' %}" {% if current == 'preferences' or current == 'category_edit' or current == 'categories' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='settings' %}Параметры расчёта</a>{% endif %}
+    <a class="about-link" href="{% url 'about' %}" {% if current == 'about' %}aria-current="page"{% endif %}>Об авторе</a>
+  </nav>{% endwith %}{% endif %}
+</header>
 {% endif %}
-<main class="{% if not user.is_authenticated %}guest{% endif %}">
-{% if user.is_authenticated %}<div class="topline">Научная организация <span>Рабочее пространство</span></div>{% endif %}
+<main id="content" class="{% if user.is_authenticated %}main-content{% else %}guest{% endif %}">
+{% if not user.is_authenticated %}<div class="auth-layout"><div class="auth-art" aria-hidden="true"><div class="auth-brand">Научный<br>каталог<span class="brand-dot"></span></div><div class="catalog-art"><div class="art-sheet sheet-back"></div><div class="art-sheet sheet-middle"></div><div class="art-sheet sheet-front"><span></span><i></i><i></i><i></i></div></div></div><div class="auth-content">{% endif %}
 {% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}
+{% if not user.is_authenticated %}</div></div>{% endif %}
 </main>
-</body></html>
+</body>
+</html>

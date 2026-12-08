@@ -1,25 +1,24 @@
-{% extends 'base.html' %}{% block content %}
-<a href="{% url 'catalog' %}">Каталог данных</a><div class="heading"><div><p class="eyebrow">{{ dataset.subject|default:"Направление не указано" }}</p><h1>{{ dataset.title }}</h1></div>{% if editable %}<a class="button secondary" href="{% url 'dataset_edit' dataset.pk %}">Редактировать</a>{% endif %}</div>
-<div class="panel"><p>{{ dataset.description|linebreaksbr|default:"Описание не заполнено" }}</p><div class="meta-grid"><div><span>Авторы</span><strong>{{ dataset.authors|default:"Не указаны" }}</strong></div><div><span>Лаборатория</span><strong>{{ dataset.department|default:"Не указана" }}</strong></div><div><span>Владелец</span><strong>{{ dataset.owner.username }}</strong></div><div><span>Категория</span><strong>{{ dataset.category }}</strong></div><div><span>Период наблюдений</span><strong>{{ dataset.start_date|date:"d.m.Y"|default:"—" }} — {{ dataset.end_date|date:"d.m.Y"|default:"—" }}</strong></div><div><span>Ключевые слова</span><strong>{{ dataset.keywords|default:"Не указаны" }}</strong></div></div></div>
-{% for f in files %}<section class="panel">
-<div class="heading compact"><div><h2>{{ f.filename }}</h2><p class="muted">Версия {{ f.version }} · {{ f.get_purpose_display }} · {{ f.get_status_display }} · {{ f.size|filesizeformat }}</p></div><a class="button secondary" href="{% url 'download' f.pk %}">Скачать</a></div>
-<details><summary>Технические метаданные</summary><div class="meta-grid">
-<div><span>Создан</span>{{ f.created_at|date:"d.m.Y H:i"|default:"Неизвестно" }}</div><div><span>Изменён</span>{{ f.modified_at|date:"d.m.Y H:i" }}</div><div><span>Последнее обращение</span>{{ f.last_access|date:"d.m.Y H:i"|default:"Неизвестно" }}</div><div><span>Владелец в источнике</span>{{ f.source_owner|default:"—" }}</div></div>
-<p class="muted">{{ f.date_origin }}</p><p class="hash">SHA-256 {{ f.sha256 }}</p></details>
+{% extends 'base.html' %}{% block title %}{{ dataset.title }} — научный каталог{% endblock %}{% block content %}
+<a class="breadcrumb" href="{% url 'catalog' %}">← Каталог данных</a>
+<div class="heading dataset-heading"><div><h1>{{ dataset.title }}</h1></div><div class="actions">{% if can_share %}<a class="button secondary" href="{% url 'dataset_access' dataset.pk %}">Доступ</a>{% endif %}{% if editable %}<a class="button secondary" href="{% url 'dataset_edit' dataset.pk %}">Редактировать</a>{% endif %}</div></div>
+<details class="panel"><summary>О наборе</summary>
+<p class="dataset-description">{{ dataset.description|linebreaksbr|default:"Описание не заполнено" }}</p>
+<div class="meta-grid"><div><span>Авторы исследования</span><strong>{{ dataset.authors|default:"Не указаны" }}</strong></div><div><span>Лаборатория</span><strong>{{ dataset.department|default:"Не указана" }}</strong></div><div><span>Период наблюдений</span><strong>{{ dataset.start_date|date:"d.m.Y"|default:"—" }} — {{ dataset.end_date|date:"d.m.Y"|default:"—" }}</strong></div><div><span>Ответственный</span><strong>{{ dataset.owner.profile.display_name }}</strong></div><div><span>Категория</span><strong>{{ dataset.category }}</strong></div>{% if dataset.keywords %}<div><span>Ключевые слова</span><strong>{{ dataset.keywords }}</strong></div>{% endif %}</div>
+</details>
+{% for f in files %}<section class="panel file-sheet" id="file-{{ f.pk }}">
+<div class="heading compact"><div><h2>{{ f.filename }}</h2><p class="file-summary"><span>{{ f.size|filesizeformat }}</span>{% if f.status == "archived" %}<span class="archive-label">В архиве</span>{% endif %}{% if f.profile.verified %}<span>Строк: {{ f.profile.counts.rows }}</span>{% endif %}</p></div><a class="button secondary" href="{% url 'download' f.pk %}">{% include 'icon.html' with name='download' %}Скачать</a></div>
 {% if f.profile.verified %}
-<h3>Справочник показателей</h3><div class="table-wrap"><table><thead><tr><th>Столбец</th><th>Описание</th><th>Единица</th><th>Допустимые границы</th></tr></thead><tbody>{% for c in f.profile.columns %}<tr><td><code>{{ c.name }}</code></td><td>{{ c.description|default:"—" }}</td><td>{{ c.unit|default:"—" }}</td><td>{{ c.min|default_if_none:"—" }} … {{ c.max|default_if_none:"—" }}</td></tr>{% endfor %}</tbody></table></div>
-<h3>Первые пять строк</h3><div class="table-wrap"><table><thead><tr>{% for c in f.profile.columns %}<th>{{ c.name }}</th>{% endfor %}</tr></thead><tbody>{% for row in f.profile.preview %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-<p>Проверено строк {{ f.profile.counts.rows }}. Строк с ошибками {{ f.profile.counts.affected }} ({{ f.problems_pct }}%).</p>
-{% if f.profile.examples %}<details><summary>Примеры нарушений</summary>{% for e in f.profile.examples %}<p>Строка {{ e.line }} — {{ e.problems }}</p>{% endfor %}<p class="muted">missing — пропуск, invalid — формат, anomaly — граница, contradiction — период.</p></details>{% endif %}
-{% else %}<p class="muted">Файл включён в инвентаризацию. Проверки строк и предпросмотр доступны для CSV.</p>{% endif %}
-{% if editable %}<div class="actions">
-{% if f.profile.verified %}<a href="{% url 'rules' f.pk %}">Описания и правила столбцов</a>{% endif %}
-<form action="{% url 'file_action' f.pk %}" method="post">{% csrf_token %}<button class="secondary small" name="action" value="archive">Запросить архивирование</button></form>
-<form action="{% url 'file_action' f.pk %}" method="post">{% csrf_token %}<button class="danger small" name="action" value="delete">Запросить удаление</button></form>
-{% if can_manage %}<form action="{% url 'file_action' f.pk %}" method="post">{% csrf_token %}<button class="secondary small" name="action" value="verify">Проверить качество</button></form>{% endif %}
-</div>{% endif %}
-{% if can_manage and destinations %}<details><summary>Связать файл как версию другого набора</summary><form action="{% url 'file_action' f.pk %}" method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="link"><select name="dataset">{% for d in destinations %}<option value="{{ d.pk }}">{{ d.title }}</option>{% endfor %}</select><button class="secondary">Связать</button></form></details>{% endif %}
-</section>{% empty %}<p class="panel">У набора пока нет файлов.</p>{% endfor %}
-{% if editable %}<section class="panel form-panel"><h2>Добавить файл или следующую версию</h2><form action="{% url 'upload' dataset.pk %}" method="post" enctype="multipart/form-data">{% csrf_token %}{{ upload.as_p }}<button>Загрузить файл</button></form></section>
-{% if not files %}<form method="post" action="{% url 'dataset_delete' dataset.pk %}">{% csrf_token %}<label class="check"><input type="checkbox" name="confirm" value="yes" required>Подтверждаю удаление пустой карточки</label><button class="danger">Удалить карточку</button></form>{% endif %}{% endif %}
+<details><summary>Посмотреть данные</summary><div class="table-wrap"><table class="data-preview"><thead><tr>{% for c in f.profile.columns %}<th>{{ c.description|default:c.name }}{% if c.unit and c.unit != 'YYYY-MM-DD' and c.unit != 'HH:MM:SS' %}<small>{{ c.unit }}</small>{% endif %}</th>{% endfor %}</tr></thead><tbody>{% for row in f.profile.preview %}<tr>{% for cell in row %}<td>{{ cell|default_if_none:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div><p class="caption">Первые 5 строк</p></details>
+{% if not f.is_duplicate %}<details><summary>Результаты проверки</summary>
+{% if f.profile.counts.affected %}<div class="check-results">
+{% if f.profile.counts.missing %}<div class="stat"><span>Пропуски</span><strong>{{ f.profile.counts.missing }}</strong></div>{% endif %}
+{% if f.profile.counts.invalid %}<div class="stat"><span>Неверный формат</span><strong>{{ f.profile.counts.invalid }}</strong></div>{% endif %}
+{% if f.profile.counts.anomaly %}<div class="stat"><span>Значения вне допустимого диапазона</span><strong>{{ f.profile.counts.anomaly }}</strong></div>{% endif %}
+{% if f.profile.counts.contradiction %}<div class="stat"><span>Даты вне периода наблюдений</span><strong>{{ f.profile.counts.contradiction }}</strong></div>{% endif %}
+</div>{% if f.profile.examples %}<div class="table-wrap"><table><thead><tr><th>Строка</th><th>Что проверить</th></tr></thead><tbody>{% for e in f.profile.examples %}<tr><td>{{ e.line }}</td><td>{{ e.label }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% else %}<p class="success-text">Ошибок не найдено.</p>{% endif %}</details>{% endif %}
+{% endif %}
+<details><summary>Сведения о файле</summary><div class="meta-grid"><div><span>Добавлен</span>{{ f.imported_at|date:"d.m.Y H:i" }}</div><div><span>Последнее обращение</span>{{ f.last_access|date:"d.m.Y H:i"|default:"Неизвестно" }}</div><div><span>Формат</span>{{ f.kind|upper }}</div></div></details>
+{% if f.can_delete_duplicate %}<div class="file-delete"><a class="button danger small" href="{% url 'duplicate_delete' f.pk %}">Удалить дубликат</a></div>{% endif %}
+</section>{% empty %}<div class="empty"><strong>В наборе пока нет файлов</strong></div>{% endfor %}
 {% endblock %}

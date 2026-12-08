@@ -1,4 +1,4 @@
 {% extends 'base.html' %}{% block content %}
 <div class="heading"><h1>{{ title }}</h1></div>
-<div class="panel form-panel"><form method="post">{% csrf_token %}{{ form.as_p }}<button>{{ button }}</button></form></div>
+<div class="panel form-panel"><form method="post" novalidate>{% csrf_token %}<div class="{% if title == 'Новый набор' or title == 'Редактирование набора' %}form-grid{% endif %}">{% include 'form_fields.html' %}</div><div class="actions"><button class="primary">{{ button }}</button>{% if not user.is_authenticated %}<a href="{% url 'login' %}">Войти</a>{% endif %}</div></form></div>
 {% endblock %}
