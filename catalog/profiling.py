@@ -11,6 +11,23 @@ DEFAULT_RULES = {
     "pm25": {"description": "Концентрация PM2.5", "unit": "мкг/м³", "min": 0},
 }
 
+# UCI Air Quality: concentrations and sensor responses are different quantities.
+# Bounds are technical validation rules, not health thresholds.
+for _name, _description, _unit in [
+    ("co_mg_m3", "Концентрация CO, эталонный анализатор", "мг/м³"),
+    ("benzene_ug_m3", "Концентрация бензола, эталонный анализатор", "мкг/м³"),
+    ("nmhc_ug_m3", "Неметановые углеводороды, эталонный анализатор", "мкг/м³"),
+    ("nox_ppb", "Оксиды азота, эталонный анализатор", "ppb"),
+    ("no2_ug_m3", "Диоксид азота, эталонный анализатор", "мкг/м³"),
+    ("absolute_humidity", "Абсолютная влажность, единица в карточке UCI не указана", ""),
+    ("source_row", "Номер строки исходного CSV UCI", "строка"),
+]:
+    DEFAULT_RULES[_name] = dict(description=_description, unit=_unit, min=0)
+for _name in ("sensor_co", "sensor_nmhc", "sensor_nox", "sensor_no2", "sensor_o3"):
+    DEFAULT_RULES[_name] = dict(description="Отклик датчика UCI " + _name, unit="", min=0)
+DEFAULT_RULES["date"] = dict(description="Дата наблюдения", unit="YYYY-MM-DD")
+DEFAULT_RULES["time"] = dict(description="Время наблюдения; часовой пояс не указан", unit="HH:MM:SS")
+
 
 def profile_csv(data, dataset, rules=None):
     text = None

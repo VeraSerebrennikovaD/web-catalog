@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 from cryptography.fernet import Fernet
 from django.conf import settings
@@ -11,8 +12,14 @@ from tinydb import TinyDB, Query
 from tinydb.storages import Storage
 
 
+@lru_cache(maxsize=16)
+def _workspace_lock(path):
+    # Reuse the lock for nested operations, including migrations after restoring an older backup.
+    return FileLock(path, timeout=60)
+
+
 def workspace_lock():
-    return FileLock(str(settings.DATA_DIR / "workspace.lock"), timeout=60)
+    return _workspace_lock(str(settings.DATA_DIR / "workspace.lock"))
 
 
 def cipher():
