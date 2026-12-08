@@ -7,7 +7,8 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 from .metrics import calculate
-from .models import Category, DataFile, Profile, Snapshot, Source, Laboratory, Membership
+from .models import DataFile, Profile, Snapshot, Source, Laboratory, Membership
+from .retention_categories import retention_categories
 from .services import audit, refresh_profile, scan_source
 from .storage import atomic_write, digest, get_profile, remove_profile, workspace_lock
 
@@ -80,8 +81,8 @@ def import_air_quality(owner_name=None):
                                                must_change_password=role != "admin")
                         if role == "owner":
                             owner = user
-                category, _ = Category.objects.get_or_create(name="UCI: научные наблюдения", defaults={
-                    "retention_days": 730})
+                categories = retention_categories()
+                category = categories["Долгосрочные"]
                 lab, _ = Laboratory.objects.get_or_create(name="Учебная группа мониторинга воздуха")
                 Membership.objects.get_or_create(user=owner, laboratory=lab)
                 steward = User.objects.filter(username="steward", profile__role="steward").first()
@@ -112,6 +113,8 @@ def import_air_quality(owner_name=None):
                     dataset = file.dataset
                     role = item["role"]
                     if role not in ("duplicate", "errors"):
+                        dataset.category = categories["Краткосрочные" if role == "reference" else
+                                                      "Долгосрочные" if role == "monthly" else "Среднесрочные"]
                         dataset.title = ("UCI Air Quality — " + item["month"] if role == "monthly" else
                                          "UCI Air Quality — контрольные версии" if role == "reference" else
                                          "UCI Air Quality — источник и происхождение")
@@ -137,8 +140,6 @@ def import_air_quality(owner_name=None):
                 for entry in source.sourceentry_set.select_related("file__dataset"):
                     refresh_profile(entry.file)
                 verify_profiles(source, manifest)
-                from .dashboard_examples import categorize_air_quality
-                categorize_air_quality()
                 from .organization_examples import seed_organization
                 seed_organization()
                 from .demo_setup import update_demo_access
