@@ -1,60 +1,91 @@
 import csv
 import io
 import json
+import logging
 import math
-from datetime import datetime
+import sqlite3
+import zipfile
+from datetime import datetime, timedelta
 from pathlib import Path
+from cryptography.fernet import InvalidToken
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import transaction
-from django.db.models import Max
+from django.db import DatabaseError, transaction
+from django.db.models import Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from . import backups
-from .forms import (CategoryForm, ConfigurationForm, DatasetForm, SignupForm, SourceForm, UploadForm)
-from .metrics import calculate, config
-from .models import (ActionRequest, AuditEvent, Backup, Category, DataFile, Dataset, Profile,
-                     ROLES, Snapshot, Source)
-from .permissions import can_edit, require_role, role
+from .forms import (CategoryForm, ConfigurationForm, DatasetForm, UploadForm)
+from .metrics import calculate, config, is_inactive
+from .models import (ActionRequest, AuditEvent, Backup, Category, DataFile, Dataset,
+                     Snapshot, Source)
+from .permissions import available_datasets, can_create, can_edit, can_share, can_view, require_role, role
 from .services import (add_file, audit, execute_action, refresh_profile, request_action,
-                       retention_tick, scan_source)
+                       request_dataset_deletion, retention_tick, scan_source)
 from .storage import get_profile, read_file
 
+logger = logging.getLogger(__name__)
 
+
+def old_backups(days, now):
+    return Backup.objects.filter(created_at__lte=now - timedelta(days=days)).order_by("-created_at")
+
+
+@never_cache
 def signup(request):
-    if request.user.is_authenticated:
-        return redirect("dashboard")
-    form = SignupForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            user = form.save()
-            Profile.objects.create(user=user)
-            audit(user, "Регистрация")
-        login(request, user)
-        return redirect("dashboard")
-    return render(request, "form.html", {"title": "Регистрация", "form": form, "button": "Создать аккаунт"})
+    return render(request, "error.html", {"message": "Учётные записи создаёт администратор организации."}, status=403)
 
 
 @login_required
 def dashboard(request):
-    owner = request.user if role(request.user) == "owner" else None
-    data = calculate(owner)
-    history = list(Snapshot.objects.filter(owner=owner).order_by("-created_at")[:30])[::-1]
+    from .dashboard_examples import seed_history
+    seed_history()
+    if role(request.user) == "admin":
+        backups.seed_demo_backup()
+    owner = None if role(request.user) in ("admin", "auditor") else request.user
+    scope = available_datasets(request.user)
+    data = calculate(datasets=scope if owner else None)
+    if owner:
+        data["scope_datasets"] = list(scope.values_list("pk", flat=True))
+    now = timezone.now()
+    if data["count"] and role(request.user) != "auditor":
+        latest = Snapshot.objects.filter(owner=owner, is_model=False).order_by("-created_at").first()
+        if latest and timezone.localdate(latest.created_at) == timezone.localdate(now):
+            latest.result, latest.created_at = data, now
+            latest.save(update_fields=["result", "created_at"])
+        else:
+            Snapshot.objects.create(result=data, owner=owner, created_at=now)
+    query = Snapshot.objects.filter(Q(owner=owner) | Q(is_model=True, owner=None))
+    history = list(query.order_by("-created_at")[:90])[::-1]
+    if owner:
+        allowed = set(scope.values_list("pk", flat=True))
+        history = [s for s in history if "scope_datasets" in s.result and
+                   set(s.result["scope_datasets"]).issubset(allowed)]
+    points = {}
+    for snapshot in history:
+        day = timezone.localdate(snapshot.created_at)
+        points[(day, snapshot.is_model)] = {"at": snapshot.created_at.isoformat(),
+            "index": snapshot.result["index"], "modeled": snapshot.is_model}
+    if data["count"]:
+        points[(timezone.localdate(now), False)] = {"at": now.isoformat(), "index": data["index"], "modeled": False}
     charts = {
-        "categories": list(data["by_category"].items()),
-        "types": list(data["by_type"].items()),
-        "departments": list(data["by_department"].items()),
-        "history": [{"at": s.created_at.isoformat(), "index": s.result["index"],
-                     "bytes": s.result["bytes"], "scores": s.result["scores"]} for s in history],
+        "history": sorted(points.values(), key=lambda p: p["at"])[-30:],
     }
-    return render(request, "dashboard.html", {"data": data, "charts": charts, "history": history})
+    editable_ids = {str(pk) for pk in DataFile.objects.filter(dataset__in=available_datasets(request.user, edit=True)).values_list("pk", flat=True)}
+    for group in data["duplicate_groups"]:
+        for index, file in enumerate(group["files"]):
+            file["can_delete_duplicate"] = index > 0 and file["id"] in editable_ids and role(request.user) in ("admin", "steward")
+    old_copies = old_backups(data["parameters"]["dark_days"], now) if role(request.user) == "admin" else None
+    return render(request, "dashboard.html", {"data": data, "charts": charts,
+        "old_backup_count": old_copies.count() if old_copies is not None else 0,
+        "old_backup_bytes": sum(b.size for b in old_copies) if old_copies is not None else 0})
 
 
 @login_required
@@ -62,21 +93,21 @@ def dashboard(request):
 def measure(request):
     if role(request.user) == "auditor":
         raise PermissionDenied
-    owner = request.user if role(request.user) == "owner" else None
-    snapshot = Snapshot.objects.create(result=calculate(owner), owner=owner)
-    audit(request.user, "Измерение экологичности", snapshot.id)
-    messages.success(request, "Измерение сохранено. График истории обновлён.")
     return redirect("dashboard")
 
 
 @login_required
 def catalog(request):
-    files = list(DataFile.objects.select_related("dataset__category", "dataset__owner").exclude(status="deleted"))
+    if role(request.user) in ("admin", "steward"):
+        refresh_sources(request)
+    scope = available_datasets(request.user)
+    files = list(DataFile.objects.select_related("dataset__category", "dataset__owner").filter(dataset__in=scope).exclude(status="deleted"))
     q = request.GET.get("q", "").strip().casefold()
     category = request.GET.get("category", "")
     kind = request.GET.get("kind", "")
     department = request.GET.get("department", "")
-    status = request.GET.get("status", "")
+    inactive = request.GET.get("inactive") == "1"
+    dark_days, now = config().dark_days, timezone.now()
     all_kinds = sorted({f.kind for f in files})
     departments = sorted({f.dataset.department for f in files if f.dataset.department})
     try:
@@ -101,7 +132,7 @@ def catalog(request):
             continue
         if department and dataset.department != department:
             continue
-        if status and file.status != status:
+        if inactive and not is_inactive(file, dark_days, now):
             continue
         if file.size < minimum or (maximum is not None and file.size > maximum):
             continue
@@ -118,48 +149,110 @@ def catalog(request):
     }
     result.sort(key=sort_keys.get(sorting, sort_keys["new"]), reverse=sorting != "name")
     page = Paginator(result, 15).get_page(request.GET.get("page"))
+    editable_ids = set(available_datasets(request.user, edit=True).values_list("pk", flat=True))
+    for file in page:
+        profile = get_profile(file.pk)
+        file.quality_checked = profile.get("verified", False) and profile.get("counts", {}).get("rows", 0) > 0
+        file.problems_pct = round(file.error_fraction * 100, 1)
+        file.can_delete_inactive = inactive and file.dataset_id in editable_ids
     query = request.GET.copy()
     query.pop("page", None)
-    return render(request, "catalog.html", {"page": page, "categories": Category.objects.all(),
+    query.pop("status", None)
+    return render(request, "catalog.html", {"page": page, "dataset_count": scope.count(),
+        "file_count": len(files), "categories": Category.objects.all(),
         "kinds": all_kinds, "departments": departments, "params": query.urlencode(),
-        "datasets": Dataset.objects.filter(files__isnull=True)})
+        "inactive": inactive, "dark_days": dark_days,
+        "can_delete_files": inactive and bool(editable_ids),
+        "datasets": scope.none() if inactive else scope.filter(files__isnull=True)})
 
 
 @login_required
 def dataset_form(request, pk=None):
     item = get_object_or_404(Dataset, pk=pk) if pk else None
-    if role(request.user) == "auditor" or (item and not can_edit(request.user, item)):
+    if (item and not can_edit(request.user, item)) or (not item and not can_create(request.user)):
         raise PermissionDenied
-    form = DatasetForm(request.POST or None, instance=item)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            result = form.save(commit=False)
-            if not pk:
-                result.owner = request.user
-            result.save()
-            audit(request.user, "Карточка изменена" if pk else "Карточка создана", result.pk)
-            # Changing the observation period must update date-consistency checks.
-            for file in result.files.exclude(status="deleted"):
-                old = get_profile(file.pk)
-                rules = {c["name"]: c for c in old.get("columns", [])}
-                refresh_profile(file, rules)
-        return redirect("detail", pk=result.pk)
-    return render(request, "form.html", {"title": "Редактирование набора" if pk else "Новый набор",
-                                        "form": form, "button": "Сохранить"})
+    form = DatasetForm(request.POST or None, instance=item, user=request.user)
+    upload_form = UploadForm(request.POST or None, request.FILES or None, prefix="upload") if not pk else None
+    if request.method == "POST":
+        valid = form.is_valid()
+        upload_valid = upload_form.is_valid() if upload_form else True
+        if valid and upload_valid:
+            try:
+                with transaction.atomic():
+                    result = form.save(commit=False)
+                    if not pk:
+                        result.owner = request.user
+                    result.save()
+                    audit(request.user, "Карточка изменена" if pk else "Карточка создана", result.pk)
+                    if upload_form:
+                        item_file = upload_form.cleaned_data["file"]
+                        add_file(result, item_file.name, item_file.read(), request.user, upload_form.cleaned_data["purpose"])
+                    else:
+                        for file in result.files.exclude(status="deleted"):
+                            old = get_profile(file.pk)
+                            refresh_profile(file, {c["name"]: c for c in old.get("columns", [])})
+                return redirect("detail", pk=result.pk)
+            except ValueError as error:
+                (upload_form or form).add_error(None, str(error))
+    editable_files = [f for f in item.files.exclude(status="deleted") if get_profile(f.pk).get("verified")] if item else []
+    return render(request, "dataset_form.html", {"title": "Редактирование набора" if pk else "Новый набор",
+        "form": form, "upload_form": upload_form, "editable_files": editable_files, "dataset": item})
 
 
 @login_required
 def detail(request, pk):
-    dataset = get_object_or_404(Dataset, pk=pk)
+    dataset = get_object_or_404(available_datasets(request.user), pk=pk)
     files = list(dataset.files.exclude(status="deleted").order_by("-version"))
     for file in files:
+        copies = list(DataFile.objects.filter(dataset__in=available_datasets(request.user), sha256=file.sha256)
+            .exclude(status="deleted").order_by("imported_at", "id").values_list("pk", flat=True))
+        file.is_duplicate = len(copies) > 1
+        file.can_delete_duplicate = can_edit(request.user, dataset) and role(request.user) in ("admin", "steward") and len(copies) > 1 and copies[0] != file.pk
         file.profile = get_profile(file.pk)
         file.problems_pct = round(file.error_fraction * 100, 1)
+        labels = {"missing": "Пропуск", "invalid": "Неверный формат",
+                  "anomaly": "Выход за границы", "contradiction": "Дата вне периода"}
+        for example in file.profile.get("examples", []):
+            example["label"] = ", ".join(labels.get(key.strip(), key.strip())
+                                         for key in example["problems"].split(","))
     audit(request.user, "Просмотр карточки", dataset.pk)
     return render(request, "detail.html", {
         "dataset": dataset, "files": files, "editable": can_edit(request.user, dataset),
-        "upload": UploadForm(), "destinations": Dataset.objects.exclude(pk=pk),
+        "can_share": can_share(request.user, dataset),
     })
+
+
+@login_required
+def duplicate_delete(request, file_id):
+    require_role(request.user, "admin", "steward")
+    file = get_object_or_404(DataFile.objects.exclude(status="deleted"), pk=file_id)
+    if not can_edit(request.user, file.dataset):
+        raise PermissionDenied
+    copies = list(DataFile.objects.filter(sha256=file.sha256, dataset__in=available_datasets(request.user))
+                  .exclude(status="deleted").order_by("imported_at", "id"))
+    if len(copies) < 2 or copies[0].pk == file.pk:
+        messages.error(request, "Этот файл нельзя удалить как дубликат: другая оставляемая копия отсутствует.")
+        return redirect("detail", pk=file.dataset_id)
+    keeper = copies[0]
+    if request.method == "POST":
+        if request.POST.get("confirm") != "yes":
+            messages.error(request, "Подтвердите удаление дубликата.")
+        else:
+            try:
+                read_file(file)
+                read_file(keeper)
+                file.duplicate_confirmed = True
+                file.save(update_fields=["duplicate_confirmed"])
+                item = request_action(file, "delete", request.user, "Подтверждённая полная копия")
+                if role(request.user) == "admin":
+                    execute_action(item, request.user, True)
+                    messages.success(request, "Дубликат удалён.")
+                else:
+                    messages.success(request, "Запрос на удаление отправлен администратору.")
+                return redirect("detail", pk=file.dataset_id)
+            except ValueError as error:
+                messages.error(request, str(error))
+    return render(request, "duplicate_delete.html", {"file": file, "keeper": keeper})
 
 
 @login_required
@@ -173,7 +266,7 @@ def upload(request, pk):
         try:
             item = form.cleaned_data["file"]
             add_file(dataset, item.name, item.read(), request.user, form.cleaned_data["purpose"])
-            messages.success(request, "Файл сохранён. Профиль и проверки качества готовы.")
+            messages.success(request, "Файл сохранён.")
         except ValueError as error:
             messages.error(request, str(error))
     else:
@@ -183,7 +276,7 @@ def upload(request, pk):
 
 @login_required
 def download(request, file_id):
-    file = get_object_or_404(DataFile.objects.exclude(status="deleted"), pk=file_id)
+    file = get_object_or_404(DataFile.objects.filter(dataset__in=available_datasets(request.user)).exclude(status="deleted"), pk=file_id)
     data = read_file(file)
     file.user_access_at = timezone.now()
     file.save(update_fields=["user_access_at"])
@@ -243,7 +336,7 @@ def file_action(request, file_id):
             audit(request.user, "Проверка качества", file.pk)
         elif action == "duplicate":
             require_role(request.user, "steward", "admin")
-            others = DataFile.objects.filter(sha256=file.sha256).exclude(pk=file.pk).exclude(status="deleted")
+            others = DataFile.objects.filter(sha256=file.sha256, dataset__in=available_datasets(request.user)).exclude(pk=file.pk).exclude(status="deleted")
             if not others.exists() or file.status == "deleted":
                 raise ValueError("Другой актуальной копии нет.")
             read_file(file)
@@ -254,7 +347,7 @@ def file_action(request, file_id):
             request_action(file, "delete", request.user, "Подтверждённая полная копия")
         elif action == "link":
             require_role(request.user, "steward", "admin")
-            target = get_object_or_404(Dataset, pk=request.POST.get("dataset"))
+            target = get_object_or_404(available_datasets(request.user, edit=True), pk=request.POST.get("dataset"))
             if target.pk == file.dataset_id:
                 raise ValueError("Файл уже связан с этим набором.")
             file.dataset = target
@@ -266,38 +359,82 @@ def file_action(request, file_id):
         else:
             request_action(file, action, request.user,
                            request.POST.get("reason", "").strip() or "Запрос владельца или специалиста")
-        messages.success(request, "Операция записана в журнал.")
+        messages.success(request, {
+            "verify": "Проверка завершена.",
+            "duplicate": "Дубликат подтверждён. Запрос на удаление создан.",
+            "link": "Файл перенесён в выбранный набор.",
+            "delete": "Запрос на удаление создан.",
+        }[action])
     except ValueError as error:
         messages.error(request, str(error))
     return redirect("detail", pk=file.dataset_id)
 
 
 @login_required
-@require_POST
 def delete_dataset(request, pk):
-    dataset = get_object_or_404(Dataset, pk=pk)
+    dataset = get_object_or_404(Dataset.objects.filter(deleted_at__isnull=True), pk=pk)
     if not can_edit(request.user, dataset):
         raise PermissionDenied
-    if dataset.files.exists():
-        messages.error(request, "Карточка связана с версиями файлов. Сначала обработайте файлы через запросы.")
-    elif request.POST.get("confirm") == "yes":
-        audit(request.user, "Пустая карточка удалена", dataset.pk, dataset.title)
-        dataset.delete()
-        return redirect("catalog")
-    return redirect("detail", pk=pk)
+    if request.method == "POST":
+        if request.POST.get("confirm") != "yes":
+            messages.error(request, "Подтвердите удаление набора и его файлов.")
+        else:
+            try:
+                item = request_dataset_deletion(dataset, request.user)
+                if role(request.user) == "admin":
+                    execute_action(item, request.user, True)
+                    messages.success(request, "Набор и его файлы удалены.")
+                    return redirect("catalog")
+                messages.success(request, "Запрос на удаление набора отправлен администратору.")
+                return redirect("dataset_edit", pk=pk)
+            except ValueError as error:
+                messages.error(request, str(error))
+    return render(request, "dataset_delete.html", {"dataset": dataset,
+        "files": dataset.files.exclude(status="deleted")})
+
+
+@login_required
+def inactive_delete(request, file_id):
+    file = get_object_or_404(DataFile.objects.exclude(status="deleted"), pk=file_id)
+    if not can_edit(request.user, file.dataset):
+        raise PermissionDenied
+    if not is_inactive(file, config().dark_days, timezone.now()):
+        messages.error(request, "Файл больше не относится к давно не используемым. Обновите список.")
+        return redirect("/catalog/?inactive=1")
+    if request.method == "POST":
+        if request.POST.get("confirm") != "yes":
+            messages.error(request, "Подтвердите удаление файла.")
+        else:
+            try:
+                item = request_action(file, "delete", request.user, "Удаление давно не используемого файла")
+                if role(request.user) == "admin":
+                    execute_action(item, request.user, True)
+                    messages.success(request, "Файл удалён.")
+                else:
+                    messages.success(request, "Запрос на удаление отправлен администратору.")
+                return redirect("/catalog/?inactive=1")
+            except ValueError as error:
+                messages.error(request, str(error))
+    return render(request, "inactive_delete.html", {"file": file})
+
+
+def refresh_sources(request):
+    """Inventory connected laboratory folders when an authorized user opens the catalog."""
+    items = Source.objects.select_related("owner")
+    if role(request.user) != "admin":
+        items = items.filter(laboratory__memberships__user=request.user).distinct()
+    for source in items:
+        try:
+            result = scan_source(source, request.user)
+            for error in result["errors"][:5]:
+                messages.warning(request, error)
+        except ValueError as error:
+            messages.error(request, str(error))
 
 
 @login_required
 def sources(request):
-    require_role(request.user, "steward", "admin")
-    form = SourceForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        source = form.save()
-        audit(request.user, "Источник подключён", source.pk, source.folder)
-        messages.success(request, "Источник подключён. Можно запустить инвентаризацию.")
-        return redirect("sources")
-    return render(request, "sources.html", {"sources": Source.objects.select_related("owner"),
-        "form": form, "inbox": str(settings.DATA_DIR / "inbox")})
+    return redirect("catalog")
 
 
 @login_required
@@ -305,6 +442,8 @@ def sources(request):
 def scan(request, pk):
     require_role(request.user, "steward", "admin")
     source = get_object_or_404(Source, pk=pk)
+    if role(request.user) != "admin" and not request.user.memberships.filter(laboratory_id=source.laboratory_id).exists():
+        raise PermissionDenied
     try:
         report = scan_source(source, request.user)
         messages.success(request, f"Добавлено {report['added']}, без изменений {report['unchanged']}.")
@@ -317,10 +456,7 @@ def scan(request, pk):
 
 @login_required
 def lifecycle(request):
-    requests = ActionRequest.objects.select_related("file__dataset", "requested_by").order_by("-created_at")
-    if role(request.user) == "owner":
-        requests = requests.filter(file__dataset__owner=request.user)
-    return render(request, "lifecycle.html", {"items": Paginator(requests, 30).get_page(request.GET.get("page"))})
+    return redirect("preferences" if role(request.user) in ("admin", "steward") else "catalog")
 
 
 @login_required
@@ -329,23 +465,34 @@ def decision(request, pk):
     require_role(request.user, "admin")
     if request.POST.get("confirm") != "yes":
         messages.error(request, "Подтвердите выбранную операцию флажком.")
-        return redirect("lifecycle")
+        return redirect("/preferences/#pending")
     item = get_object_or_404(ActionRequest, pk=pk)
     try:
         execute_action(item, request.user, request.POST.get("decision") == "accept")
         messages.success(request, "Решение сохранено.")
     except ValueError as error:
         messages.error(request, str(error))
-    return redirect("lifecycle")
+    return redirect("/preferences/#pending")
 
 
 @login_required
 @require_POST
 def retention(request):
     require_role(request.user, "admin", "steward")
-    result = retention_tick(request.user)
-    messages.success(request, f"Архивировано {result['archived']}, запросов на удаление {result['requested']}.")
-    return redirect("lifecycle")
+    result = retention_tick(request.user, datasets=available_datasets(request.user, edit=True))
+    messages.success(request, f"Переведено в архив: {result['archived']}. Запросов на удаление: {result['requested']}.")
+    return redirect("/preferences/#retention")
+
+
+def calculation_context(request, form, category_form=None, category=None):
+    pending = ActionRequest.objects.filter(action="delete", state="pending")
+    if role(request.user) != "admin":
+        scope = available_datasets(request.user)
+        pending = pending.filter(Q(file__dataset__in=scope) | Q(dataset__in=scope))
+    pending = pending.select_related("file__dataset", "dataset")
+    return {"form": form, "category_form": category_form or CategoryForm(instance=category),
+            "category_item": category, "categories": Category.objects.all(), "pending": pending,
+            "open_retention": "category" in request.GET or category is not None or bool(category_form and category_form.is_bound)}
 
 
 @login_required
@@ -355,28 +502,43 @@ def preferences(request):
     if request.method == "POST" and form.is_valid():
         form.save()
         audit(request.user, "Параметры расчёта изменены", detail=form.cleaned_data)
-        messages.success(request, "Параметры сохранены. Новые измерения используют обновлённую методику.")
+        messages.success(request, "Параметры сохранены.")
         return redirect("preferences")
-    return render(request, "form.html", {"title": "Параметры расчёта", "form": form, "button": "Сохранить"})
+    category = None
+    if request.GET.get("category") and request.GET["category"] != "new":
+        identifier = request.GET["category"]
+        if not identifier.isdecimal() or len(identifier) > 18:
+            from django.http import Http404
+            raise Http404
+        category = get_object_or_404(Category, pk=int(identifier))
+    return render(request, "preferences.html", calculation_context(request, form, category=category))
 
 
 @login_required
 def categories(request, pk=None):
     require_role(request.user, "admin", "steward")
+    if request.method != "POST":
+        return redirect(f"/preferences/?category={pk}#retention" if pk else "/preferences/#retention")
     item = get_object_or_404(Category, pk=pk) if pk else None
     form = CategoryForm(request.POST or None, instance=item)
     if request.method == "POST" and form.is_valid():
         obj = form.save()
         audit(request.user, "Категория и правила хранения сохранены", obj.pk, form.cleaned_data)
-        return redirect("categories")
-    return render(request, "categories.html", {"form": form, "categories": Category.objects.all()})
+        return redirect("/preferences/#retention")
+    return render(request, "preferences.html", calculation_context(request,
+        ConfigurationForm(instance=config()), category_form=form, category=item))
 
 
 @login_required
 def backup_list(request):
     require_role(request.user, "admin")
-    return render(request, "backups.html", {"items": Backup.objects.order_by("-created_at"),
-        "storage_bytes": sum(p.stat().st_size for p in (settings.DATA_DIR / "backups").glob("*.backup"))})
+    backups.seed_demo_backup()
+    days = config().dark_days
+    only_old = request.GET.get("old") == "1"
+    items = old_backups(days, timezone.now()) if only_old else Backup.objects.order_by("-created_at")
+    return render(request, "backups.html", {"items": items, "only_old": only_old, "dark_days": days,
+        "storage_bytes": sum(b.size for b in items) if only_old else
+            sum(p.stat().st_size for p in (settings.DATA_DIR / "backups").glob("*.backup"))})
 
 
 @login_required
@@ -385,7 +547,7 @@ def backup_create(request):
     require_role(request.user, "admin")
     try:
         item = backups.create_backup(request.POST.get("kind"), request.user)
-        messages.success(request, f"Копия создана, размер {item.size} байт.")
+        messages.success(request, "Резервная копия создана.")
     except ValueError as error:
         messages.error(request, str(error))
     return redirect("backups")
@@ -405,30 +567,36 @@ def backup_restore(request, identifier):
             logout(request)
             return render(request, "restored.html", {"report": report})
         report = backups.verify_backup(item, request.user)
-        messages.success(request, f"Восстановление проверено. Файлов {report['files_verified']}, "
-                                  f"звеньев цепочки {report['chain_length']}.")
-    except (ValueError, KeyError) as error:
-        messages.error(request, str(error))
+        messages.success(request, f"Восстановление проверено. Файлов: {report['files_verified']}.")
+    except (ValueError, KeyError, OSError, InvalidToken, sqlite3.Error, DatabaseError, zipfile.BadZipFile) as error:
+        logger.exception("Backup restoration failed")
+        if (settings.DATA_DIR / "restore_pending.json").exists():
+            return render(request, "error.html", {"message":
+                "Восстановление прервано. Закройте приложение и запустите его снова: "
+                "оно вернёт предыдущие данные. Не удаляйте папку runtime."}, status=503)
+        if isinstance(error, PermissionError):
+            message = ("Не удалось заменить файлы: база или папка данных открыта другой программой. "
+                       "Закройте другие окна приложения и программы, работающие с базой, затем перезапустите каталог.")
+        elif isinstance(error, FileNotFoundError):
+            message = "Не найден файл резервной копии или её цепочки. Верните недостающие файлы в папку runtime и повторите попытку."
+        elif isinstance(error, InvalidToken):
+            message = "Ключ не подходит к этой резервной копии. Для восстановления нужен файл encryption.key, с которым она была создана."
+        elif isinstance(error, ValueError):
+            message = str(error)
+        elif isinstance(error, (DatabaseError, sqlite3.Error)):
+            message = "Не удалось восстановить базу данных. Закройте другие программы, работающие с ней, и повторите попытку. Подробности записаны в окно запуска."
+        elif isinstance(error, OSError):
+            message = "Не удалось записать данные. Проверьте свободное место и права доступа к папке runtime."
+        else:
+            message = "Содержимое резервной копии повреждено или имеет неподдерживаемый формат. Выберите другую копию."
+        messages.error(request, message)
     return redirect("backups")
 
 
 @login_required
 def users(request):
     require_role(request.user, "admin")
-    if request.method == "POST":
-        target = get_object_or_404(User, pk=request.POST.get("user"))
-        selected = request.POST.get("role")
-        if selected not in dict(ROLES):
-            messages.error(request, "Выберите роль из списка.")
-        elif target.pk == request.user.pk or target.is_superuser:
-            messages.error(request, "Изменение роли текущего администратора недоступно.")
-        else:
-            Profile.objects.update_or_create(user=target, defaults={"role": selected})
-            audit(request.user, "Роль изменена", target.username, selected)
-            messages.success(request, "Роль обновлена.")
-        return redirect("users")
-    rows = [{"user": user, "role": role(user)} for user in User.objects.all()]
-    return render(request, "users.html", {"rows": rows, "roles": ROLES})
+    return redirect("organization")
 
 
 @login_required
@@ -437,13 +605,21 @@ def journal(request):
     events = AuditEvent.objects.all()
     if request.GET.get("q"):
         events = events.filter(action__icontains=request.GET["q"])
-    return render(request, "journal.html", {"page": Paginator(events, 40).get_page(request.GET.get("page"))})
+    page = Paginator(events, 40).get_page(request.GET.get("page"))
+    for event in page:
+        event.display_action = event.action
+    return render(request, "journal.html", {"page": page})
 
 
 @login_required
 def report(request):
     require_role(request.user, "admin", "auditor")
     data = calculate()
+    # Keep volume dynamics available in the report without the removed history table.
+    history = [{"at": s.created_at.isoformat(), "index": s.result.get("index"),
+                "bytes": s.result.get("bytes"), "modeled": s.is_model}
+               for s in Snapshot.objects.filter(owner=None).order_by("created_at")]
+    data["history"] = history
     audit(request.user, "Отчёт выгружен")
     if request.GET.get("format") == "json":
         response = HttpResponse(json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json")
@@ -458,6 +634,11 @@ def report(request):
         writer.writerow([key, data[key]])
     for key, value in data["quality"].items():
         writer.writerow(["quality_" + key, value])
+    writer.writerow([])
+    writer.writerow(["Дата", "Индекс", "Объём данных, байт", "Тип точки"])
+    for point in history:
+        writer.writerow([point["at"], point["index"], point["bytes"],
+                         "Модель" if point["modeled"] else "Измерение"])
     response = HttpResponse("\ufeff" + stream.getvalue(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="ecology_report.csv"'
     return response
@@ -469,7 +650,7 @@ def about(request):
 
 
 def error403(request, exception=None):
-    return render(request, "error.html", {"message": "Доступ запрещён для вашей роли."}, status=403)
+    return render(request, "error.html", {"message": "У вас нет доступа к этой операции."}, status=403)
 
 
 def error404(request, exception=None):

@@ -1,18 +1,22 @@
 """Full metadata snapshots with incremental encrypted file payloads."""
 import io
 import json
+import logging
 import shutil
 import sqlite3
 import tempfile
 import uuid
 import zipfile
+from datetime import timedelta
 from pathlib import Path
 from django.conf import settings
 from django.db import connections
 from django.utils import timezone
-from .models import Backup, DataFile
+from .models import Backup, DataFile, Source
 from .services import audit
-from .storage import atomic_write, blob_path, cipher, digest, decode_blob
+from .storage import atomic_write, blob_path, cipher, digest, decode_blob, workspace_lock
+
+logger = logging.getLogger(__name__)
 
 
 def backup_path(identifier):
@@ -24,11 +28,11 @@ def read_package(backup):
     if digest(payload) != backup.digest:
         raise ValueError("Резервная копия повреждена. Контрольная сумма не совпадает.")
     plain = cipher().decrypt(payload)
-    with zipfile.ZipFile(io.BytesIO(plain)) as archive:
-        manifest = json.loads(archive.read("manifest.json"))
+    with zipfile.ZipFile(io.BytesIO(plain)) as package:
+        manifest = json.loads(package.read("manifest.json"))
         if manifest["id"] != str(backup.pk):
             raise ValueError("Идентификатор резервной копии не совпадает.")
-        names = archive.namelist()
+        names = package.namelist()
         if len(set(names)) != len(names):
             raise ValueError("Повторяющиеся записи внутри резервной копии.")
         data = {}
@@ -42,17 +46,17 @@ def read_package(backup):
                     allowed = False
             if not allowed:
                 raise ValueError("Недопустимый путь в резервной копии.")
-            raw = archive.read(name)
+            raw = package.read(name)
             if digest(raw) != checksum:
                 raise ValueError("Нарушена целостность элемента резервной копии.")
             data[name] = raw
     return manifest, data
 
 
-def create_backup(kind, actor):
+def create_backup(kind, actor, *, demo_at=None):
     if kind not in ("full", "incremental"):
         raise ValueError("Выберите полную или инкрементальную копию.")
-    parent = Backup.objects.order_by("-created_at").first() if kind == "incremental" else None
+    parent = Backup.objects.filter(is_demo=False).order_by("-created_at").first() if kind == "incremental" else None
     if kind == "incremental" and not parent:
         raise ValueError("Сначала создайте полную резервную копию.")
     previous = {}
@@ -82,24 +86,36 @@ def create_backup(kind, actor):
         payload["catalog.sqlite3"] = path.read_bytes()
     profile_path = settings.DATA_DIR / "profiles.enc"
     payload["profiles.enc"] = profile_path.read_bytes() if profile_path.exists() else cipher().encrypt(b"{}")
+    created_at = demo_at or timezone.now()
     manifest = {
         "format": 1, "id": str(identifier), "kind": kind, "parent": str(parent.pk) if parent else None,
-        "parent_sha256": parent.digest if parent else None, "created_at": timezone.now().isoformat(),
+        "parent_sha256": parent.digest if parent else None, "created_at": created_at.isoformat(),
+        "is_demo": demo_at is not None, "captured_at": timezone.now().isoformat(),
         "files": current, "deleted": sorted(set(previous.get("files", {})) - set(current)),
         "entries": {name: digest(raw) for name, raw in payload.items()},
     }
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as package:
+        package.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
         for name, raw in payload.items():
-            archive.writestr(name, raw)
+            package.writestr(name, raw)
     encrypted = cipher().encrypt(buffer.getvalue())
     atomic_write(backup_path(identifier), encrypted)
     item = Backup.objects.create(id=identifier, kind=kind, parent=parent, digest=digest(encrypted),
-                                 size=len(encrypted))
+                                 size=len(encrypted), created_at=created_at, is_demo=demo_at is not None)
     audit(actor, "Резервное копирование", item.id,
           f"{kind}; добавлено файлов {len(payload) - 2}; удалено {len(manifest['deleted'])}")
     return item
+
+
+def seed_demo_backup():
+    """One restorable example with an explicitly simulated age for the supplied UCI collection."""
+    from .metrics import config
+    with workspace_lock():
+        if Backup.objects.filter(is_demo=True).exists() or not Source.objects.filter(folder="uci_air_quality_v1").exists():
+            return
+        at = timezone.now() - timedelta(days=max(210, config().dark_days + 30))
+        return create_backup("full", "system", demo_at=at)
 
 
 def restore_to_directory(backup, destination):
@@ -187,13 +203,14 @@ def apply_backup(backup, actor):
     old = settings.DATA_DIR / "restore_previous"
     if old.exists():
         raise ValueError("Предыдущее восстановление не завершено. Перезапустите приложение.")
-    old.mkdir()
     names = ("catalog.sqlite3", "profiles.enc", "files")
     registry = list(Backup.objects.order_by("created_at").values())
     marker = settings.DATA_DIR / "restore_pending.json"
-    atomic_write(marker, json.dumps({"names": names, "old": str(old)}).encode())
+    original = [name for name in names if (settings.DATA_DIR / name).exists()]
+    atomic_write(marker, json.dumps({"names": names, "original": original}).encode())
     connections.close_all()
     try:
+        old.mkdir()
         for name in names:
             target = settings.DATA_DIR / name
             if target.exists():
@@ -202,16 +219,22 @@ def apply_backup(backup, actor):
             if incoming.exists():
                 incoming.rename(target)
         # Keep the backup registry outside the restored timeline.
+        from django.core.management import call_command
+        call_command("migrate", interactive=False, verbosity=0)
         for record in registry:
             identifier = record.pop("id")
             Backup.objects.update_or_create(pk=identifier, defaults=record)
         audit(actor, "База восстановлена", backup.pk, report)
+        connections.close_all()
+        marker.unlink()
     except Exception:
         connections.close_all()
         recover_interrupted_restore()
         raise
-    marker.unlink()
-    shutil.rmtree(old)
+    # Once committed, a cleanup failure must not turn a successful restore into an error.
+    shutil.rmtree(old, ignore_errors=True)
+    if old.exists():
+        logger.warning("Restored successfully; previous workspace cleanup deferred until restart")
     return report
 
 
@@ -221,6 +244,7 @@ def recover_interrupted_restore():
         shutil.rmtree(settings.DATA_DIR / "restore_previous", ignore_errors=True)
         return
     old = settings.DATA_DIR / "restore_previous"
+    original = json.loads(marker.read_text()).get("original")
     for name in ("catalog.sqlite3", "profiles.enc", "files"):
         previous = old / name
         target = settings.DATA_DIR / name
@@ -230,5 +254,10 @@ def recover_interrupted_restore():
             else:
                 target.unlink(missing_ok=True)
             previous.rename(target)
+        elif original is not None and name not in original:
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink(missing_ok=True)
     marker.unlink()
     shutil.rmtree(old, ignore_errors=True)

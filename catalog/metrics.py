@@ -13,12 +13,18 @@ def config():
     return item
 
 
-def calculate(owner=None):
+def is_inactive(file, days, now):
+    return bool(file.last_access and (now - file.last_access).total_seconds() >= days * 86400)
+
+
+def calculate(owner=None, datasets=None):
     cfg = config()
     now = timezone.now()
     query = DataFile.objects.select_related("dataset__category", "dataset__owner").exclude(status="deleted")
     if owner:
         query = query.filter(dataset__owner=owner)
+    if datasets is not None:
+        query = query.filter(dataset__in=datasets)
     files = list(query.order_by("imported_at", "id"))
     total = sum(f.size for f in files)
     physical = sum(blob_path(f.id).stat().st_size for f in files if blob_path(f.id).exists())
@@ -38,7 +44,7 @@ def calculate(owner=None):
         by_department[f.dataset.department or "Не указано"] += f.size
         if not f.last_access:
             unknown_access += 1
-        elif (now - f.last_access).total_seconds() >= cfg.dark_days * 86400:
+        elif is_inactive(f, cfg.dark_days, now):
             dark_ids.add(str(f.id))
         if f.created_at:
             age = max(0, (now - f.created_at).total_seconds() / 86400)
@@ -82,7 +88,7 @@ def calculate(owner=None):
                 "reason": "Истёк срок хранения, требуется решение администратора", "action": "delete", "bytes": f.size})
         elif identifier in dark_ids and f.status == "active":
             recommendations.append({"file": identifier, "dataset": f.dataset_id, "name": f.filename,
-                "reason": "Давно не использовался, предложить архивирование", "action": "archive", "bytes": 0})
+                "reason": "Давно не использовался, проверить необходимость хранения", "action": "review", "bytes": 0})
     count = len(files)
     # Duplication and retention candidates overlap. Preserve one live member of every duplicate group.
     candidates = duplicate_ids | expired_ids
@@ -113,7 +119,7 @@ def calculate(owner=None):
                         if str(f.id) in problem_union and blob_path(f.id).exists())
     quality_fractions = {key: quality[key] / max(quality["rows"], 1)
                          for key in ("missing", "invalid", "anomaly", "contradiction", "affected")}
-    backup_bytes = sum(p.stat().st_size for p in (settings.DATA_DIR / "backups").glob("*.backup"))
+    backup_bytes = sum(p.stat().st_size for p in (settings.DATA_DIR / "backups").glob("*.backup")) if datasets is None else 0
     return {
         "quality_fractions": quality_fractions, "metadata_bad_fraction": metadata_bad / max(count, 1),
         "backup_storage_bytes": backup_bytes,
