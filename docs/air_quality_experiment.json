@@ -1,0 +1,1001 @@
+{
+  "fixture_version": "uci-air-quality-1",
+  "raw_sha256": "13277ae5d8581e80b7be09d47c7d3d06fe9b8e957078f2cf6e859f955e62f996",
+  "data": "9357 наблюдений UCI; 14 месячных разделов, контрольный фрагмент и модельные дефекты",
+  "profiles": {
+    "months/air_quality_2004-03.csv": {
+      "rows": 510,
+      "missing": 133,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 133
+    },
+    "months/air_quality_2004-04.csv": {
+      "rows": 720,
+      "missing": 271,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 271
+    },
+    "months/air_quality_2004-05.csv": {
+      "rows": 744,
+      "missing": 743,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 743
+    },
+    "months/air_quality_2004-06.csv": {
+      "rows": 720,
+      "missing": 720,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 720
+    },
+    "months/air_quality_2004-07.csv": {
+      "rows": 744,
+      "missing": 744,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 744
+    },
+    "months/air_quality_2004-08.csv": {
+      "rows": 744,
+      "missing": 744,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 744
+    },
+    "months/air_quality_2004-09.csv": {
+      "rows": 720,
+      "missing": 720,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 720
+    },
+    "months/air_quality_2004-10.csv": {
+      "rows": 744,
+      "missing": 744,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 744
+    },
+    "months/air_quality_2004-11.csv": {
+      "rows": 720,
+      "missing": 720,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 720
+    },
+    "months/air_quality_2004-12.csv": {
+      "rows": 744,
+      "missing": 744,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 744
+    },
+    "months/air_quality_2005-01.csv": {
+      "rows": 744,
+      "missing": 744,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 744
+    },
+    "months/air_quality_2005-02.csv": {
+      "rows": 672,
+      "missing": 672,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 672
+    },
+    "months/air_quality_2005-03.csv": {
+      "rows": 744,
+      "missing": 744,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 744
+    },
+    "months/air_quality_2005-04.csv": {
+      "rows": 87,
+      "missing": 87,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 87
+    },
+    "control/air_quality_reference.csv": {
+      "rows": 240,
+      "missing": 0,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 0
+    },
+    "control/air_quality_errors.csv": {
+      "rows": 240,
+      "missing": 20,
+      "invalid": 10,
+      "anomaly": 20,
+      "contradiction": 20,
+      "affected": 50
+    },
+    "months/air_quality_2004-03_copy.csv": {
+      "rows": 510,
+      "missing": 133,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 133
+    },
+    "control/air_quality_reference_copy.csv": {
+      "rows": 240,
+      "missing": 0,
+      "invalid": 0,
+      "anomaly": 0,
+      "contradiction": 0,
+      "affected": 0
+    },
+    "source.txt": {}
+  },
+  "initial_scans": [
+    {
+      "added": 0,
+      "unchanged": 19,
+      "errors": []
+    },
+    {
+      "added": 0,
+      "unchanged": 19,
+      "errors": []
+    }
+  ],
+  "version_scan": {
+    "added": 1,
+    "unchanged": 18,
+    "errors": []
+  },
+  "before": {
+    "quality_fractions": {
+      "missing": 0.8201567960706527,
+      "invalid": 0.0009445546424860678,
+      "anomaly": 0.0018891092849721357,
+      "contradiction": 0.0018891092849721357,
+      "affected": 0.8229904599981109
+    },
+    "metadata_bad_fraction": 0.05263157894736842,
+    "backup_storage_bytes": 0,
+    "backup_cost": 0.0,
+    "backup_energy": 0.0,
+    "method": "1.0",
+    "at": "2026-12-07T12:46:59.181683+00:00",
+    "count": 19,
+    "users": 4,
+    "bytes": 807769,
+    "physical_bytes": 1079020,
+    "active_bytes": 807769,
+    "compression_ratio": 2.756,
+    "by_type": {
+      "csv": 807309,
+      "txt": 460
+    },
+    "by_category": {
+      "UCI: научные наблюдения": 807769
+    },
+    "by_department": {
+      "Учебная группа мониторинга воздуха": 807769
+    },
+    "duplicates": 2,
+    "duplicate_fraction": 0.10526315789473684,
+    "backup_fraction": 0.10526315789473684,
+    "derived_fraction": 0.05263157894736842,
+    "dark": 5,
+    "dark_fraction": 0.2631578947368421,
+    "expired": 1,
+    "expired_fraction": 0.05263157894736842,
+    "average_age_days": 146.3,
+    "max_age_days": 800.0,
+    "unknown_access": 0,
+    "unknown_created": 0,
+    "unprofiled": 1,
+    "metadata_bad": 1,
+    "quality": {
+      "rows": 10587,
+      "missing": 8683,
+      "invalid": 10,
+      "anomaly": 20,
+      "contradiction": 20,
+      "affected": 8713
+    },
+    "scores": {
+      "volume": 0.0,
+      "redundancy": 0.07693536147091558,
+      "freshness": 0.3157894736842105,
+      "quality": 0.4378110194727397
+    },
+    "weights": {
+      "volume": 0.25,
+      "redundancy": 0.25,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "index": 79.24,
+    "duplicate_groups": [
+      {
+        "sha256": "b3bcacc7c3a9cb8b9fbd30fc5927bb0e492c1f87447eb49a5722bf6c894902fd",
+        "files": [
+          {
+            "id": "35de1e2a-b9e5-49b3-abc7-77dfc4c2506f",
+            "name": "air_quality_reference.csv",
+            "dataset": 2
+          },
+          {
+            "id": "d0eaef7b-0c8e-4505-930a-44caaab0bdce",
+            "name": "air_quality_reference_copy.csv",
+            "dataset": 2
+          }
+        ]
+      },
+      {
+        "sha256": "398d6a126313251a2e0e9aeb10d2eb2d1d4d215ad449d67349137cf8b4c34df0",
+        "files": [
+          {
+            "id": "854365f0-7571-49ca-9176-b5e547281a74",
+            "name": "air_quality_2004-03.csv",
+            "dataset": 4
+          },
+          {
+            "id": "4b0288e0-0d65-4098-aa92-ae96ebd698ef",
+            "name": "air_quality_2004-03_copy.csv",
+            "dataset": 4
+          }
+        ]
+      }
+    ],
+    "recommendations": [
+      {
+        "file": "25065871-cfe9-4e07-b527-bd3effdb005a",
+        "dataset": 2,
+        "name": "air_quality_errors.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "854365f0-7571-49ca-9176-b5e547281a74",
+        "dataset": 4,
+        "name": "air_quality_2004-03.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "4b0288e0-0d65-4098-aa92-ae96ebd698ef",
+        "dataset": 4,
+        "name": "air_quality_2004-03_copy.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "7a8be177-3dfb-4bdf-9986-540bb27de527",
+        "dataset": 6,
+        "name": "air_quality_2004-04.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "dabffe6e-adc2-4ee9-b026-56016ee3eb11",
+        "dataset": 7,
+        "name": "air_quality_2004-05.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "ed0ee7fe-ea6d-4ed7-baaa-e56ec1fbd03e",
+        "dataset": 8,
+        "name": "air_quality_2004-06.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "84877a5b-7bde-4b41-a4b3-6682eebf82c7",
+        "dataset": 9,
+        "name": "air_quality_2004-07.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "20d14bfa-884b-49f9-a8ed-a382b638edc1",
+        "dataset": 10,
+        "name": "air_quality_2004-08.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "96f2e62b-6591-4d69-8976-40e02cc4ccf7",
+        "dataset": 11,
+        "name": "air_quality_2004-09.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "ed4d2af9-2b6b-45c7-97c8-ec33f4a880d9",
+        "dataset": 12,
+        "name": "air_quality_2004-10.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "1dcd9864-2225-4221-9bc9-166e072eb8ac",
+        "dataset": 13,
+        "name": "air_quality_2004-11.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "9367ba89-2c27-4226-bb3e-c66534392e1b",
+        "dataset": 14,
+        "name": "air_quality_2004-12.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "9fd2ea8e-629c-49f3-ab1e-b32437adc42b",
+        "dataset": 15,
+        "name": "air_quality_2005-01.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "629a9c60-0921-4007-829e-96af830a2df6",
+        "dataset": 16,
+        "name": "air_quality_2005-02.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "431f931c-f012-4d71-8672-7bbde69f71e5",
+        "dataset": 17,
+        "name": "air_quality_2005-03.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "1979ecfa-c94d-4583-b372-74db1a20aa3d",
+        "dataset": 18,
+        "name": "air_quality_2005-04.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "d0eaef7b-0c8e-4505-930a-44caaab0bdce",
+        "dataset": 2,
+        "name": "air_quality_reference_copy.csv",
+        "reason": "Полная копия, сохранить первый экземпляр группы",
+        "action": "delete",
+        "bytes": 10102
+      },
+      {
+        "file": "4b0288e0-0d65-4098-aa92-ae96ebd698ef",
+        "dataset": 4,
+        "name": "air_quality_2004-03_copy.csv",
+        "reason": "Полная копия, сохранить первый экземпляр группы",
+        "action": "delete",
+        "bytes": 41950
+      },
+      {
+        "file": "854365f0-7571-49ca-9176-b5e547281a74",
+        "dataset": 4,
+        "name": "air_quality_2004-03.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "4b0288e0-0d65-4098-aa92-ae96ebd698ef",
+        "dataset": 4,
+        "name": "air_quality_2004-03_copy.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "dabffe6e-adc2-4ee9-b026-56016ee3eb11",
+        "dataset": 7,
+        "name": "air_quality_2004-05.csv",
+        "reason": "Истёк срок хранения, требуется решение администратора",
+        "action": "delete",
+        "bytes": 58803
+      },
+      {
+        "file": "ed0ee7fe-ea6d-4ed7-baaa-e56ec1fbd03e",
+        "dataset": 8,
+        "name": "air_quality_2004-06.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "96f2e62b-6591-4d69-8976-40e02cc4ccf7",
+        "dataset": 11,
+        "name": "air_quality_2004-09.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "9367ba89-2c27-4226-bb3e-c66534392e1b",
+        "dataset": 14,
+        "name": "air_quality_2004-12.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      }
+    ],
+    "candidate_ids": [
+      "4b0288e0-0d65-4098-aa92-ae96ebd698ef",
+      "d0eaef7b-0c8e-4505-930a-44caaab0bdce",
+      "dabffe6e-adc2-4ee9-b026-56016ee3eb11"
+    ],
+    "saving_bytes": 110855,
+    "saving_physical_bytes": 148116,
+    "cost_month": 0.00323706,
+    "energy_month": 2.15804e-05,
+    "saving_cost": 0.000444348,
+    "saving_energy": 2.96232e-06,
+    "problem_cost": 0.00133146,
+    "problem_energy": 8.8764e-06,
+    "parameters": {
+      "dark_days": 180,
+      "capacity_gb": 1.0,
+      "price": 3.0,
+      "energy": 0.02,
+      "source": "Учебные допущения для демонстрации, заменить показателями выбранного хранилища"
+    }
+  },
+  "after_deduplication": {
+    "quality_fractions": {
+      "missing": 0.869167429094236,
+      "invalid": 0.0010165700925078784,
+      "anomaly": 0.0020331401850157567,
+      "contradiction": 0.0020331401850157567,
+      "affected": 0.8722171393717597
+    },
+    "metadata_bad_fraction": 0.058823529411764705,
+    "backup_storage_bytes": 1220068,
+    "backup_cost": 0.003660204,
+    "backup_energy": 2.440136e-05,
+    "method": "1.0",
+    "at": "2026-12-07T12:46:59.394454+00:00",
+    "count": 17,
+    "users": 4,
+    "bytes": 755717,
+    "physical_bytes": 1009404,
+    "active_bytes": 755717,
+    "compression_ratio": 2.753,
+    "by_type": {
+      "csv": 755257,
+      "txt": 460
+    },
+    "by_category": {
+      "UCI: научные наблюдения": 755717
+    },
+    "by_department": {
+      "Учебная группа мониторинга воздуха": 755717
+    },
+    "duplicates": 0,
+    "duplicate_fraction": 0.0,
+    "backup_fraction": 0.0,
+    "derived_fraction": 0.058823529411764705,
+    "dark": 4,
+    "dark_fraction": 0.23529411764705882,
+    "expired": 1,
+    "expired_fraction": 0.058823529411764705,
+    "average_age_days": 145.9,
+    "max_age_days": 800.0,
+    "unknown_access": 0,
+    "unknown_created": 0,
+    "unprofiled": 1,
+    "metadata_bad": 1,
+    "quality": {
+      "rows": 9837,
+      "missing": 8550,
+      "invalid": 10,
+      "anomaly": 20,
+      "contradiction": 20,
+      "affected": 8580
+    },
+    "scores": {
+      "volume": 0.0,
+      "redundancy": 0.013356851837394157,
+      "freshness": 0.29411764705882354,
+      "quality": 0.4655203343917622
+    },
+    "weights": {
+      "volume": 0.25,
+      "redundancy": 0.25,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "index": 80.68,
+    "duplicate_groups": [],
+    "recommendations": [
+      {
+        "file": "25065871-cfe9-4e07-b527-bd3effdb005a",
+        "dataset": 2,
+        "name": "air_quality_errors.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "854365f0-7571-49ca-9176-b5e547281a74",
+        "dataset": 4,
+        "name": "air_quality_2004-03.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "7a8be177-3dfb-4bdf-9986-540bb27de527",
+        "dataset": 6,
+        "name": "air_quality_2004-04.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "dabffe6e-adc2-4ee9-b026-56016ee3eb11",
+        "dataset": 7,
+        "name": "air_quality_2004-05.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "ed0ee7fe-ea6d-4ed7-baaa-e56ec1fbd03e",
+        "dataset": 8,
+        "name": "air_quality_2004-06.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "84877a5b-7bde-4b41-a4b3-6682eebf82c7",
+        "dataset": 9,
+        "name": "air_quality_2004-07.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "20d14bfa-884b-49f9-a8ed-a382b638edc1",
+        "dataset": 10,
+        "name": "air_quality_2004-08.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "96f2e62b-6591-4d69-8976-40e02cc4ccf7",
+        "dataset": 11,
+        "name": "air_quality_2004-09.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "ed4d2af9-2b6b-45c7-97c8-ec33f4a880d9",
+        "dataset": 12,
+        "name": "air_quality_2004-10.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "1dcd9864-2225-4221-9bc9-166e072eb8ac",
+        "dataset": 13,
+        "name": "air_quality_2004-11.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "9367ba89-2c27-4226-bb3e-c66534392e1b",
+        "dataset": 14,
+        "name": "air_quality_2004-12.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "9fd2ea8e-629c-49f3-ab1e-b32437adc42b",
+        "dataset": 15,
+        "name": "air_quality_2005-01.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "629a9c60-0921-4007-829e-96af830a2df6",
+        "dataset": 16,
+        "name": "air_quality_2005-02.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "431f931c-f012-4d71-8672-7bbde69f71e5",
+        "dataset": 17,
+        "name": "air_quality_2005-03.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "1979ecfa-c94d-4583-b372-74db1a20aa3d",
+        "dataset": 18,
+        "name": "air_quality_2005-04.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "854365f0-7571-49ca-9176-b5e547281a74",
+        "dataset": 4,
+        "name": "air_quality_2004-03.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "dabffe6e-adc2-4ee9-b026-56016ee3eb11",
+        "dataset": 7,
+        "name": "air_quality_2004-05.csv",
+        "reason": "Истёк срок хранения, требуется решение администратора",
+        "action": "delete",
+        "bytes": 58803
+      },
+      {
+        "file": "ed0ee7fe-ea6d-4ed7-baaa-e56ec1fbd03e",
+        "dataset": 8,
+        "name": "air_quality_2004-06.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "96f2e62b-6591-4d69-8976-40e02cc4ccf7",
+        "dataset": 11,
+        "name": "air_quality_2004-09.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "9367ba89-2c27-4226-bb3e-c66534392e1b",
+        "dataset": 14,
+        "name": "air_quality_2004-12.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      }
+    ],
+    "candidate_ids": [
+      "dabffe6e-adc2-4ee9-b026-56016ee3eb11"
+    ],
+    "saving_bytes": 58803,
+    "saving_physical_bytes": 78500,
+    "cost_month": 0.0030282119999999997,
+    "energy_month": 2.018808e-05,
+    "saving_cost": 0.00023549999999999998,
+    "saving_energy": 1.57e-06,
+    "problem_cost": 0.001122612,
+    "problem_energy": 7.48408e-06,
+    "parameters": {
+      "dark_days": 180,
+      "capacity_gb": 1.0,
+      "price": 3.0,
+      "energy": 0.02,
+      "source": "Учебные допущения для демонстрации, заменить показателями выбранного хранилища"
+    }
+  },
+  "after_metadata": {
+    "quality_fractions": {
+      "missing": 0.869167429094236,
+      "invalid": 0.0010165700925078784,
+      "anomaly": 0.0020331401850157567,
+      "contradiction": 0.0020331401850157567,
+      "affected": 0.8722171393717597
+    },
+    "metadata_bad_fraction": 0.0,
+    "backup_storage_bytes": 1220068,
+    "backup_cost": 0.003660204,
+    "backup_energy": 2.440136e-05,
+    "method": "1.0",
+    "at": "2026-12-07T12:46:59.438027+00:00",
+    "count": 17,
+    "users": 4,
+    "bytes": 755717,
+    "physical_bytes": 1009404,
+    "active_bytes": 755717,
+    "compression_ratio": 2.753,
+    "by_type": {
+      "csv": 755257,
+      "txt": 460
+    },
+    "by_category": {
+      "UCI: научные наблюдения": 755717
+    },
+    "by_department": {
+      "Учебная группа мониторинга воздуха": 755717
+    },
+    "duplicates": 0,
+    "duplicate_fraction": 0.0,
+    "backup_fraction": 0.0,
+    "derived_fraction": 0.058823529411764705,
+    "dark": 4,
+    "dark_fraction": 0.23529411764705882,
+    "expired": 1,
+    "expired_fraction": 0.058823529411764705,
+    "average_age_days": 145.9,
+    "max_age_days": 800.0,
+    "unknown_access": 0,
+    "unknown_created": 0,
+    "unprofiled": 1,
+    "metadata_bad": 0,
+    "quality": {
+      "rows": 9837,
+      "missing": 8550,
+      "invalid": 10,
+      "anomaly": 20,
+      "contradiction": 20,
+      "affected": 8580
+    },
+    "scores": {
+      "volume": 0.0,
+      "redundancy": 0.013356851837394157,
+      "freshness": 0.29411764705882354,
+      "quality": 0.43610856968587985
+    },
+    "weights": {
+      "volume": 0.25,
+      "redundancy": 0.25,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "index": 81.41,
+    "duplicate_groups": [],
+    "recommendations": [
+      {
+        "file": "25065871-cfe9-4e07-b527-bd3effdb005a",
+        "dataset": 2,
+        "name": "air_quality_errors.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "854365f0-7571-49ca-9176-b5e547281a74",
+        "dataset": 4,
+        "name": "air_quality_2004-03.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "7a8be177-3dfb-4bdf-9986-540bb27de527",
+        "dataset": 6,
+        "name": "air_quality_2004-04.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "dabffe6e-adc2-4ee9-b026-56016ee3eb11",
+        "dataset": 7,
+        "name": "air_quality_2004-05.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "ed0ee7fe-ea6d-4ed7-baaa-e56ec1fbd03e",
+        "dataset": 8,
+        "name": "air_quality_2004-06.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "84877a5b-7bde-4b41-a4b3-6682eebf82c7",
+        "dataset": 9,
+        "name": "air_quality_2004-07.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "20d14bfa-884b-49f9-a8ed-a382b638edc1",
+        "dataset": 10,
+        "name": "air_quality_2004-08.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "96f2e62b-6591-4d69-8976-40e02cc4ccf7",
+        "dataset": 11,
+        "name": "air_quality_2004-09.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "ed4d2af9-2b6b-45c7-97c8-ec33f4a880d9",
+        "dataset": 12,
+        "name": "air_quality_2004-10.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "1dcd9864-2225-4221-9bc9-166e072eb8ac",
+        "dataset": 13,
+        "name": "air_quality_2004-11.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "9367ba89-2c27-4226-bb3e-c66534392e1b",
+        "dataset": 14,
+        "name": "air_quality_2004-12.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "9fd2ea8e-629c-49f3-ab1e-b32437adc42b",
+        "dataset": 15,
+        "name": "air_quality_2005-01.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "629a9c60-0921-4007-829e-96af830a2df6",
+        "dataset": 16,
+        "name": "air_quality_2005-02.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "431f931c-f012-4d71-8672-7bbde69f71e5",
+        "dataset": 17,
+        "name": "air_quality_2005-03.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "1979ecfa-c94d-4583-b372-74db1a20aa3d",
+        "dataset": 18,
+        "name": "air_quality_2005-04.csv",
+        "reason": "Заполнить описание и авторов или исправить ошибки CSV",
+        "action": "quality",
+        "bytes": 0
+      },
+      {
+        "file": "854365f0-7571-49ca-9176-b5e547281a74",
+        "dataset": 4,
+        "name": "air_quality_2004-03.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "dabffe6e-adc2-4ee9-b026-56016ee3eb11",
+        "dataset": 7,
+        "name": "air_quality_2004-05.csv",
+        "reason": "Истёк срок хранения, требуется решение администратора",
+        "action": "delete",
+        "bytes": 58803
+      },
+      {
+        "file": "ed0ee7fe-ea6d-4ed7-baaa-e56ec1fbd03e",
+        "dataset": 8,
+        "name": "air_quality_2004-06.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "96f2e62b-6591-4d69-8976-40e02cc4ccf7",
+        "dataset": 11,
+        "name": "air_quality_2004-09.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      },
+      {
+        "file": "9367ba89-2c27-4226-bb3e-c66534392e1b",
+        "dataset": 14,
+        "name": "air_quality_2004-12.csv",
+        "reason": "Давно не использовался, проверить необходимость хранения",
+        "action": "review",
+        "bytes": 0
+      }
+    ],
+    "candidate_ids": [
+      "dabffe6e-adc2-4ee9-b026-56016ee3eb11"
+    ],
+    "saving_bytes": 58803,
+    "saving_physical_bytes": 78500,
+    "cost_month": 0.0030282119999999997,
+    "energy_month": 2.018808e-05,
+    "saving_cost": 0.00023549999999999998,
+    "saving_energy": 1.57e-06,
+    "problem_cost": 0.001122612,
+    "problem_energy": 7.48408e-06,
+    "parameters": {
+      "dark_days": 180,
+      "capacity_gb": 1.0,
+      "price": 3.0,
+      "energy": 0.02,
+      "source": "Учебные допущения для демонстрации, заменить показателями выбранного хранилища"
+    }
+  },
+  "expected_raw_saving": 52052,
+  "actual_raw_saving": 52052,
+  "expected_encrypted_saving": 69616,
+  "actual_encrypted_saving": 69616,
+  "compression_before": 56036,
+  "compression_after": 20940,
+  "full_restore": {
+    "files_verified": 19,
+    "users_restored": 4,
+    "chain_length": 1,
+    "database_integrity": "ok",
+    "foreign_keys": "ok",
+    "profiles": "ok"
+  },
+  "incremental_restore": {
+    "files_verified": 18,
+    "users_restored": 4,
+    "chain_length": 2,
+    "database_integrity": "ok",
+    "foreign_keys": "ok",
+    "profiles": "ok"
+  },
+  "live_full_restore": "passed",
+  "live_incremental_restore": "passed",
+  "download_after_restore": "passed",
+  "scope": "Размеры — суммы длин файлов; бэкапы отдельно. Коэффициенты цены/энергии учебные. Пропуски UCI не заполнялись; искусственные ошибки контрольной версии не исправлялись."
+}
