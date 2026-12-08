@@ -554,7 +554,7 @@
         <mxCell id="Category_head" value="" style="rounded=0;arcSize=12;whiteSpace=wrap;html=0;fillColor=#D9F36B;strokeColor=#D3CADF;strokeWidth=1.4;fontFamily=Arial;fontSize=14;fontColor=#292638;align=left;verticalAlign=top;spacing=16;" vertex="1" parent="Category">
           <mxGeometry x="0" y="0" width="390" height="64" as="geometry" />
         </mxCell>
-        <mxCell id="Category_name" value="Категория данных" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=17;fontColor=#292638;fontStyle=1;" vertex="1" parent="Category">
+        <mxCell id="Category_name" value="Категория хранения" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=17;fontColor=#292638;fontStyle=1;" vertex="1" parent="Category">
           <mxGeometry x="16" y="9" width="358" height="25" as="geometry" />
         </mxCell>
         <mxCell id="Category_sql" value="Category / catalog_category" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=12;fontColor=#292638;fontStyle=0;" vertex="1" parent="Category">
