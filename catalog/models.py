@@ -77,7 +77,7 @@ class Category(models.Model):
         ordering = ["retention_days", "name"]
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.retention_days} дн.)"
 
 
 class Dataset(models.Model):
