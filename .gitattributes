@@ -5,3 +5,5 @@
 *.js text eol=lf
 *.bat text eol=crlf
 *.sh text eol=lf
+# Fixture checksums must survive checkout on Windows, including raw CRLF bytes.
+data/air_quality/** -text
