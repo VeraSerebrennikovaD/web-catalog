@@ -1,6 +1,6 @@
 import time
 from django.core.management.base import BaseCommand
-from django.db import close_old_connections
+from django.db import connections
 from catalog.services import retention_tick
 from catalog.storage import workspace_lock
 
@@ -14,15 +14,15 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         while True:
             try:
-                close_old_connections()
                 with workspace_lock():
-                    result = retention_tick()
+                    try:
+                        result = retention_tick()
+                    finally:
+                        connections.close_all()
                 if any(result.values()):
                     self.stdout.write(str(result))
             except Exception as error:
                 self.stderr.write(f"Проверка сроков не выполнена: {error}")
-            finally:
-                close_old_connections()
             if options["once"]:
                 break
             time.sleep(60)
