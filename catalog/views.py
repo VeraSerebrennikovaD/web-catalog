@@ -101,8 +101,9 @@ def catalog(request):
     if role(request.user) in ("admin", "steward"):
         refresh_sources(request)
     scope = available_datasets(request.user)
-    files = list(DataFile.objects.select_related("dataset__owner").filter(dataset__in=scope).exclude(status="deleted"))
+    files = list(DataFile.objects.select_related("dataset__category", "dataset__owner").filter(dataset__in=scope).exclude(status="deleted"))
     q = request.GET.get("q", "").strip().casefold()
+    category = request.GET.get("category", "")
     kind = request.GET.get("kind", "")
     department = request.GET.get("department", "")
     inactive = request.GET.get("inactive") == "1"
@@ -124,6 +125,8 @@ def catalog(request):
         search = " ".join([dataset.title, dataset.description, dataset.subject, dataset.keywords,
                            dataset.authors, file.filename, file.searchable_columns]).casefold()
         if q and not all(token in search for token in q.split()):
+            continue
+        if category and str(dataset.category_id) != category:
             continue
         if kind and file.kind != kind:
             continue
@@ -155,9 +158,8 @@ def catalog(request):
     query = request.GET.copy()
     query.pop("page", None)
     query.pop("status", None)
-    query.pop("category", None)
     return render(request, "catalog.html", {"page": page, "dataset_count": scope.count(),
-        "file_count": len(files),
+        "file_count": len(files), "categories": Category.objects.all(),
         "kinds": all_kinds, "departments": departments, "params": query.urlencode(),
         "inactive": inactive, "dark_days": dark_days,
         "can_delete_files": inactive and bool(editable_ids),
