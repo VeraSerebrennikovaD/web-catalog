@@ -100,10 +100,16 @@ def measure(request):
 def catalog(request):
     if role(request.user) in ("admin", "steward"):
         refresh_sources(request)
+    if role(request.user) == "admin":
+        from .archive_examples import seed_archive_example
+        seed_archive_example(request.user)
     scope = available_datasets(request.user)
     files = list(DataFile.objects.select_related("dataset__category", "dataset__owner").filter(dataset__in=scope).exclude(status="deleted"))
     q = request.GET.get("q", "").strip().casefold()
     category = request.GET.get("category", "")
+    status = request.GET.get("status", "")
+    if status not in ("active", "archived"):
+        status = ""
     kind = request.GET.get("kind", "")
     department = request.GET.get("department", "")
     inactive = request.GET.get("inactive") == "1"
@@ -127,6 +133,8 @@ def catalog(request):
         if q and not all(token in search for token in q.split()):
             continue
         if category and str(dataset.category_id) != category:
+            continue
+        if status and file.status != status:
             continue
         if kind and file.kind != kind:
             continue
@@ -157,13 +165,14 @@ def catalog(request):
         file.can_delete_inactive = inactive and file.dataset_id in editable_ids
     query = request.GET.copy()
     query.pop("page", None)
-    query.pop("status", None)
+    if not status:
+        query.pop("status", None)
     return render(request, "catalog.html", {"page": page, "dataset_count": scope.count(),
         "file_count": len(files), "categories": Category.objects.all(),
         "kinds": all_kinds, "departments": departments, "params": query.urlencode(),
-        "inactive": inactive, "dark_days": dark_days,
+        "inactive": inactive, "dark_days": dark_days, "status": status,
         "can_delete_files": inactive and bool(editable_ids),
-        "datasets": scope.none() if inactive else scope.filter(files__isnull=True)})
+        "datasets": scope.none() if inactive or status else scope.filter(files__isnull=True)})
 
 
 @login_required

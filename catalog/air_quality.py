@@ -144,6 +144,8 @@ def import_air_quality(owner_name=None):
                 seed_organization()
                 from .demo_setup import update_demo_access
                 update_demo_access()
+                from .archive_examples import seed_archive_example
+                seed_archive_example()
                 Snapshot.objects.create(result=calculate())
                 Snapshot.objects.create(result=calculate(owner), owner=owner)
                 audit(owner, "UCI Air Quality импортирован", source.pk,
