@@ -1,6 +1,4 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="auth"><p class="eyebrow">ScienceCatalog</p><h1>Вход в каталог</h1><p class="muted">Исследования, файлы и качество данных в одном месте.</p>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button>Войти</button></form>
-<p><a href="{% url 'signup' %}">Создать аккаунт исследователя</a></p></div>
-{% endblock %}
+{% extends 'base.html' %}{% block title %}Вход — научный каталог{% endblock %}{% block content %}
+<div class="auth"><h1>Вход в каталог</h1>
+<form method="post" novalidate>{% csrf_token %}{% include 'form_fields.html' %}<input type="hidden" name="next" value="{{ next }}"><button class="primary">Войти</button></form>
+</div>{% endblock %}
