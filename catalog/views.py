@@ -120,6 +120,8 @@ def catalog(request):
     if role(request.user) == "admin":
         from .archive_examples import seed_archive_example
         seed_archive_example(request.user)
+        from .request_examples import seed_request_examples
+        seed_request_examples()
     scope = available_datasets(request.user)
     files = list(DataFile.objects.select_related("dataset__category", "dataset__owner").filter(dataset__in=scope).exclude(status="deleted"))
     q = request.GET.get("q", "").strip().casefold()
@@ -514,6 +516,9 @@ def mark_requests_seen(user, through):
 @login_required
 def staff_requests(request):
     require_role(request.user, "admin", "owner", "steward", "auditor")
+    if role(request.user) == "admin":
+        from .request_examples import seed_request_examples
+        seed_request_examples()
     items = ActionRequest.objects.select_related("file__dataset", "dataset", "requested_by__profile")
     if role(request.user) not in ("admin", "auditor"):
         items = items.filter(requested_by=request.user)
@@ -598,8 +603,8 @@ def decision(request, pk):
     choice = request.POST.get("decision")
     if choice not in ("accept", "reject"):
         return HttpResponse(status=400)
-    if choice == "accept" and request.POST.get("confirm") != "yes":
-        messages.error(request, "Подтвердите выбранную операцию флажком.")
+    if request.POST.get("confirm") != "yes":
+        messages.error(request, "Подтвердите выбранную операцию во всплывающем окне.")
         return redirect("staff_requests")
     item = get_object_or_404(ActionRequest, pk=pk)
     try:
