@@ -95,73 +95,100 @@ document.querySelectorAll("[data-autocomplete-url]").forEach((input, number) => 
 });
 if (source) {
   const data = JSON.parse(source.textContent);
-  function context(id, height = 180) {
-    const canvas = document.getElementById(id);
-    if (!canvas || !canvas.clientWidth) return null;
-    const width = canvas.clientWidth, scale = window.devicePixelRatio || 1;
-    canvas.width = width * scale; canvas.height = height * scale;
-    canvas.style.height = height + "px";
-    const ctx = canvas.getContext("2d");
-    ctx.scale(scale, scale); ctx.font = "11px Onest, sans-serif";
-    return {ctx, width, height};
-  }
-  let historyPoints = [];
-  function history() {
-    const surface = context("history-chart", 240); if (!surface) return;
-    const {ctx, width, height} = surface;
-    const left = 48, right = width - 28, top = 26, bottom = height - 34;
-    const rows = data.history.filter(row => row.index !== null);
-    const times = rows.map(row => new Date(row.at).getTime());
-    const first = Math.min(...times), last = Math.max(...times);
-    ctx.fillStyle = "#777084"; ctx.strokeStyle = "#e5e1ed"; ctx.lineWidth = 1;
-    for (let value = 0; value <= 100; value += 25) {
-      const y = bottom - (bottom - top) * value / 100;
-      ctx.beginPath(); ctx.moveTo(left,y); ctx.lineTo(right,y); ctx.stroke();
-      ctx.fillText(value,0,y+4);
+  const number = value => value.toLocaleString("ru-RU", {maximumFractionDigits: 2});
+  const largest = Math.max(0, ...data.history.map(row => row.bytes || 0));
+  const unit = largest >= 1024 ** 3 ? [1024 ** 3, "ГБ"] : largest >= 1024 ** 2 ? [1024 ** 2, "МБ"] : largest >= 1024 ? [1024, "КБ"] : [1, "байт"];
+  function lineChart(id, key, label, format) {
+    const canvas = document.getElementById(id + "-chart"), tooltip = document.getElementById(id + "-tooltip");
+    if (!canvas || !tooltip) return () => {};
+    const rows = data.history.filter(row => typeof row[key] === "number" && Number.isFinite(row[key]));
+    let points = [], selected = rows.length - 1;
+    const describe = row => new Date(row.at).toLocaleDateString("ru-RU") + " / " + format(row[key]) + " / " + (row.modeled ? "Модель" : "Измерение");
+    canvas.setAttribute("aria-label", label + ": " + (rows.map(describe).join("; ") || "Нет измерений"));
+    function show(index) {
+      const point = points[index]; if (!point) return;
+      selected = index;
+      tooltip.textContent = describe(point);
+      tooltip.style.left = Math.max(0, Math.min(canvas.clientWidth - 210, point.x - 105)) + "px";
+      tooltip.style.top = Math.max(0, point.y - 60) + "px";
+      tooltip.hidden = false;
     }
-    historyPoints = rows.map((row,i) => ({...row,
-      x: left + (right-left) * (last === first ? .5 : (times[i]-first)/(last-first)),
-      y: bottom - (bottom-top)*row.index/100
-    }));
-    ctx.strokeStyle = ctx.fillStyle = "#7960ae";
-    ctx.lineWidth = 2; ctx.beginPath();
-    historyPoints.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
-    historyPoints.forEach(p => {
-      ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill();
+    canvas.addEventListener("pointermove", event => {
+      if (!points.length) return;
+      const x = event.clientX - canvas.getBoundingClientRect().left;
+      const nearest = points.reduce((best, point, index) => Math.abs(point.x - x) < Math.abs(points[best].x - x) ? index : best, 0);
+      show(nearest);
     });
-    let lastLabel = -100;
-    historyPoints.forEach((p,i) => {
-      if (p.x-lastLabel < 48 && i !== historyPoints.length-1) return;
-      if (i !== historyPoints.length-1 && right-p.x < 45) return;
-      ctx.fillStyle = "#79678f"; ctx.textAlign = "center";
-      ctx.fillText(p.index.toLocaleString("ru-RU", {maximumFractionDigits:2}), p.x, p.y-12);
-      ctx.fillStyle = "#777084";
-      ctx.fillText(new Date(p.at).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}),p.x,height-7);
-      lastLabel = p.x;
-    }); ctx.textAlign = "left";
-    document.getElementById("history-chart").setAttribute("aria-label", "Индекс экологичности: " + rows.map(row =>
-      new Date(row.at).toLocaleDateString("ru-RU") + ": " + row.index + (row.modeled ? ", модель" : ", измерение")).join("; "));
-  }
-  const historyCanvas = document.getElementById("history-chart"), tooltip = document.getElementById("history-tooltip");
-  if (historyCanvas && tooltip) {
-    historyCanvas.addEventListener("pointermove", event => {
-      if (!historyPoints.length) return;
-      const bounds = historyCanvas.getBoundingClientRect(), x = event.clientX-bounds.left;
-      const p = historyPoints.reduce((a,b) => Math.abs(a.x-x)<Math.abs(b.x-x) ? a : b);
-      tooltip.textContent = new Date(p.at).toLocaleDateString("ru-RU") + " / " + p.index.toLocaleString("ru-RU") + " из 100 / " + (p.modeled ? "Модель" : "Измерение");
-      tooltip.style.left = Math.max(0, Math.min(bounds.width-210, p.x-105)) + "px";
-      tooltip.style.top = Math.max(0, p.y-55) + "px"; tooltip.hidden = false;
+    canvas.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+    canvas.addEventListener("focus", () => show(selected));
+    canvas.addEventListener("blur", () => { tooltip.hidden = true; });
+    canvas.addEventListener("keydown", event => {
+      if (event.key === "Escape") tooltip.hidden = true;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        show(Math.max(0, Math.min(points.length - 1, selected + (event.key === "ArrowLeft" ? -1 : 1))));
+      }
     });
-    historyCanvas.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+    return function draw() {
+      const width = canvas.clientWidth, height = 240, scale = window.devicePixelRatio || 1;
+      if (!width) return;
+      canvas.width = width * scale; canvas.height = height * scale; canvas.style.height = height + "px";
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale); ctx.font = "11px Onest, sans-serif";
+      const divisor = key === "bytes" ? unit[0] : 1;
+      const values = rows.map(row => row[key] / divisor);
+      const max = Math.max(1, ...values);
+      const step = 10 ** Math.floor(Math.log10(max / 4));
+      const ceiling = key === "index" ? 100 : Math.ceil(max / 4 / step) * step * 4;
+      const left = key === "bytes" ? 56 : 40, right = width - 28, top = 30, bottom = height - 34;
+      ctx.fillStyle = "#777084"; ctx.strokeStyle = "#e5e1ed"; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = bottom - (bottom - top) * i / 4;
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+        ctx.fillText(number(ceiling * i / 4), 0, y + 4);
+      }
+      if (key === "bytes") ctx.fillText(unit[1], 0, 12);
+      const times = rows.map(row => new Date(row.at).getTime());
+      const first = Math.min(...times), last = Math.max(...times);
+      points = rows.map((row, i) => ({...row,
+        x: left + (right - left) * (last === first ? .5 : (times[i] - first) / (last - first)),
+        y: bottom - (bottom - top) * values[i] / ceiling
+      }));
+      ctx.strokeStyle = ctx.fillStyle = "#7960ae"; ctx.lineWidth = 2; ctx.beginPath();
+      points.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y)); ctx.stroke();
+      points.forEach(point => {ctx.beginPath(); ctx.arc(point.x, point.y, 4, 0, Math.PI * 2); ctx.fill();});
+      let lastLabel = -100;
+      points.forEach((point, i) => {
+        if (point.x - lastLabel < 62 && i !== points.length - 1) return;
+        if (i !== points.length - 1 && right - point.x < 60) return;
+        ctx.fillStyle = "#79678f"; ctx.textAlign = "center";
+        ctx.fillText(number(point[key] / divisor), point.x, point.y - 12);
+        ctx.fillStyle = "#777084";
+        ctx.fillText(new Date(point.at).toLocaleDateString("ru-RU", {day: "2-digit", month: "2-digit"}), point.x, height - 7);
+        lastLabel = point.x;
+      });
+      tooltip.hidden = true;
+    };
   }
-  function draw() {
-    history();
-  }
+  const charts = [lineChart("history", "index", "Индекс экологичности", value => number(value) + " из 100"),
+                  lineChart("volume", "bytes", "Объём файлов", value => number(value / unit[0]) + " " + unit[1])];
+  const draw = () => charts.forEach(chart => chart());
   document.fonts.ready.then(draw);
   let frame;
-  window.addEventListener("resize",()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);});
-  document.addEventListener("toggle",draw,true);
+  window.addEventListener("resize", () => {cancelAnimationFrame(frame); frame = requestAnimationFrame(draw);});
 }
+
+const notificationForm = document.querySelector("[data-dismiss-notification]");
+if (notificationForm) notificationForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = notificationForm.querySelector("button"); button.disabled = true;
+  try {
+    const response = await fetch(notificationForm.action, {method: "POST", body: new FormData(notificationForm), headers: {Accept: "application/json"}});
+    if (response.ok) notificationForm.closest(".request-toast").remove();
+  } catch {
+    // Keep the notification available for a retry if the connection is interrupted.
+  } finally { button.disabled = false; }
+});
 
 // Department and system role determine the permissions offered in the employee form.
 const employeeForm = document.querySelector(".employee-form form");
