@@ -148,15 +148,18 @@ def scan_source(source, actor):
 
 
 def request_action(file, action, actor, reason):
-    if action != "delete":
+    if action not in ("archive", "delete"):
         raise ValueError("Неизвестная операция.")
-    if file.status == "deleted":
+    if file.status == "deleted" or file.dataset.deleted_at:
         raise ValueError("Файл уже удалён.")
-    pending = ActionRequest.objects.filter(file=file, action=action, state="pending").first()
+    if action == "archive" and file.status == "archived":
+        raise ValueError("Файл уже находится в архиве.")
+    requester = actor if getattr(actor, "pk", None) else None
+    pending = ActionRequest.objects.filter(file=file, action=action, state="pending", requested_by=requester).first()
     if pending:
         return pending
     item = ActionRequest.objects.create(file=file, action=action,
-        requested_by=actor if getattr(actor, "pk", None) else None, reason=reason)
+        requested_by=requester, reason=reason)
     audit(actor, "Запрос операции", file.id, action + " — " + reason)
     return item
 
@@ -164,7 +167,7 @@ def request_action(file, action, actor, reason):
 def request_dataset_deletion(dataset, actor):
     if dataset.deleted_at:
         raise ValueError("Набор уже удалён.")
-    item = ActionRequest.objects.filter(dataset=dataset, action="delete", state="pending").first()
+    item = ActionRequest.objects.filter(dataset=dataset, action="delete", state="pending", requested_by=actor).first()
     if item:
         return item
     item = ActionRequest.objects.create(dataset=dataset, action="delete", requested_by=actor,
@@ -189,19 +192,28 @@ def delete_dataset_contents(dataset, actor):
     for file in files:
         blob_path(file.pk).unlink(missing_ok=True)
         remove_profile(file.pk)
-    ActionRequest.objects.filter(file__dataset=dataset, state="pending").update(
+    ActionRequest.objects.filter(file__dataset=dataset, state="pending", action="delete").update(
+        state="done", completed_at=timezone.now())
+    ActionRequest.objects.filter(file__dataset=dataset, state="pending", action="archive").update(
+        state="rejected", completed_at=timezone.now())
+    ActionRequest.objects.filter(dataset=dataset, state="pending", action="delete").update(
         state="done", completed_at=timezone.now())
 
 
 def execute_action(item, actor, accept):
     if item.state != "pending":
         raise ValueError("Этот запрос уже обработан.")
-    if item.action != "delete":
+    if item.action not in ("archive", "delete") or (item.dataset_id and item.action != "delete"):
         raise ValueError("Эта операция больше не поддерживается.")
     if item.dataset_id:
         if accept:
             delete_dataset_contents(item.dataset, actor)
         target = item.dataset_id
+    elif accept and item.action == "archive":
+        if item.file.status == "deleted" or item.file.dataset.deleted_at:
+            raise ValueError("Файл уже удалён. Отклоните этот запрос.")
+        archive_file(item.file, actor)
+        target = item.file_id
     elif accept:
         file = item.file
         if file.status != "deleted" and item.reason == "Удаление давно не используемого файла":
@@ -217,6 +229,10 @@ def execute_action(item, actor, accept):
         file.save(update_fields=["status"])
         blob_path(file.id).unlink(missing_ok=True)
         remove_profile(file.id)
+        ActionRequest.objects.filter(file=file, state="pending", action="archive").update(
+            state="rejected", completed_at=timezone.now())
+        ActionRequest.objects.filter(file=file, state="pending", action="delete").exclude(pk=item.pk).update(
+            state="done", completed_at=timezone.now())
         target = file.id
     else:
         target = item.file_id
@@ -246,6 +262,20 @@ def archive_file(file, actor=None):
             "before_bytes": len(before), "after_bytes": len(stored),
         })
     return True
+
+
+def activate_file(file, actor):
+    """Return a readable file to work without changing its retention age."""
+    if file.status != "archived" or file.dataset.deleted_at:
+        raise ValueError("Вернуть в активные можно только файл из архива.")
+    read_file(file)
+    with transaction.atomic():
+        file.status = "active"
+        file.user_access_at = timezone.now()
+        file.save(update_fields=["status", "user_access_at"])
+        ActionRequest.objects.filter(file=file, action="archive", state="pending").update(
+            state="rejected", completed_at=timezone.now())
+        audit(actor, "Возврат из архива", file.pk, file.filename)
 
 
 def retention_tick(actor=None, datasets=None):

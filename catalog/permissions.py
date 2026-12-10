@@ -1,6 +1,6 @@
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from .models import Dataset, Membership
+from .models import ActionRequest, Dataset, Membership
 
 
 def role(user):
@@ -58,7 +58,18 @@ def can_share(user, dataset):
 
 def navigation(request):
     value = role(request.user)
-    return {"role": value, "can_manage": value in ("admin", "steward"),
+    context = {"role": value, "can_manage": value in ("admin", "steward"),
             "can_admin": value == "admin", "can_audit": value in ("admin", "auditor"),
             "can_create_data": can_create(request.user),
             "password_change_required": getattr(getattr(request.user, "profile", None), "must_change_password", False)}
+    if value and not context["password_change_required"]:
+        pending = ActionRequest.objects.filter(state="pending")
+        if value not in ("admin", "auditor"):
+            pending = pending.filter(requested_by=request.user)
+        context["pending_request_count"] = pending.count()
+        if value == "admin":
+            seen = getattr(getattr(request.user, "profile", None), "requests_seen_through", 0)
+            new = pending.filter(pk__gt=seen, requested_by__isnull=False).exclude(requested_by=request.user)
+            context["new_request_count"] = new.count()
+            context["notification_through"] = new.order_by("-pk").values_list("pk", flat=True).first()
+    return context

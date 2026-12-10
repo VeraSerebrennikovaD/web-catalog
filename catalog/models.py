@@ -51,6 +51,7 @@ class Profile(models.Model):
                                  blank=True, on_delete=models.PROTECT)
     can_create_data = models.BooleanField("Может создавать наборы данных", default=True)
     must_change_password = models.BooleanField(default=False)
+    requests_seen_through = models.PositiveBigIntegerField(default=0)
 
     @property
     def display_name(self):
@@ -182,7 +183,7 @@ class ActionRequest(models.Model):
     file = models.ForeignKey(DataFile, null=True, blank=True, on_delete=models.PROTECT)
     dataset = models.ForeignKey(Dataset, null=True, blank=True, on_delete=models.PROTECT)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
-    action = models.CharField(max_length=12, choices=[("delete", "Удалить")])
+    action = models.CharField(max_length=12, choices=[("archive", "Архивировать"), ("delete", "Удалить")])
     reason = models.TextField()
     state = models.CharField(max_length=15, default="pending", choices=[
         ("pending", "Ожидает подтверждения"), ("done", "Выполнено"), ("rejected", "Отклонено")])

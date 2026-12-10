@@ -16,18 +16,18 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
 from django.db.models import Max, Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 from . import backups
 from .forms import (CategoryForm, ConfigurationForm, DatasetForm, UploadForm)
 from .metrics import calculate, config, is_inactive
-from .models import (ActionRequest, AuditEvent, Backup, Category, DataFile, Dataset,
+from .models import (ActionRequest, AuditEvent, Backup, Category, DataFile, Dataset, Profile,
                      Snapshot, Source)
 from .permissions import available_datasets, can_create, can_edit, can_share, can_view, require_role, role
-from .services import (add_file, audit, execute_action, refresh_profile, request_action,
+from .services import (activate_file, add_file, audit, execute_action, refresh_profile, request_action,
                        request_dataset_deletion, retention_tick, scan_source)
 from .storage import get_profile, read_file
 
@@ -55,8 +55,8 @@ def dashboard(request):
     if owner:
         data["scope_datasets"] = list(scope.values_list("pk", flat=True))
     now = timezone.now()
-    if data["count"] and role(request.user) != "auditor":
-        latest = Snapshot.objects.filter(owner=owner, is_model=False).order_by("-created_at").first()
+    latest = Snapshot.objects.filter(owner=owner, is_model=False).order_by("-created_at").first()
+    if (data["count"] or latest) and role(request.user) != "auditor":
         if latest and timezone.localdate(latest.created_at) == timezone.localdate(now):
             latest.result, latest.created_at = data, now
             latest.save(update_fields=["result", "created_at"])
@@ -72,9 +72,10 @@ def dashboard(request):
     for snapshot in history:
         day = timezone.localdate(snapshot.created_at)
         points[(day, snapshot.is_model)] = {"at": snapshot.created_at.isoformat(),
-            "index": snapshot.result["index"], "modeled": snapshot.is_model}
-    if data["count"]:
-        points[(timezone.localdate(now), False)] = {"at": now.isoformat(), "index": data["index"], "modeled": False}
+            "index": snapshot.result["index"], "bytes": snapshot.result.get("bytes"), "modeled": snapshot.is_model}
+    if data["count"] or history:
+        points[(timezone.localdate(now), False)] = {"at": now.isoformat(), "index": data["index"],
+            "bytes": data["bytes"], "modeled": False}
     charts = {
         "history": sorted(points.values(), key=lambda p: p["at"])[-30:],
     }
@@ -83,7 +84,23 @@ def dashboard(request):
         for index, file in enumerate(group["files"]):
             file["can_delete_duplicate"] = index > 0 and file["id"] in editable_ids and role(request.user) in ("admin", "steward")
     old_copies = old_backups(data["parameters"]["dark_days"], now) if role(request.user) == "admin" else None
+    categories = [{"name": str(category), "bytes": data["by_category"][category.name],
+                   "share": data["by_category"][category.name] / max(data["bytes"], 1) * 100}
+                  for category in Category.objects.all() if category.name in data["by_category"]]
+    recommendations = []
+    if data["duplicates"]:
+        recommendations.append({"text": f"Сохраните по одному экземпляру одинаковых файлов. Лишних копий: {data['duplicates']}.", "href": "#duplicates"})
+    if data["dark"]:
+        recommendations.append({"text": f"Пересмотрите необходимость хранения давно не используемых файлов: {data['dark']}.", "href": "/catalog/?inactive=1"})
+    if data["expired"]:
+        recommendations.append({"text": f"Проверьте истёкшие сроки хранения перед удалением. Файлов: {data['expired']}."})
+    quality_files = {r["file"] for r in data["recommendations"] if r["action"] == "quality"}
+    if quality_files:
+        recommendations.append({"text": f"Исправьте ошибки CSV и заполните недостающие описания. Файлов для проверки: {len(quality_files)}."})
+    if old_copies is not None and old_copies.exists():
+        recommendations.append({"text": "Проверьте необходимость хранения старых резервных копий.", "href": "/backups/?old=1"})
     return render(request, "dashboard.html", {"data": data, "charts": charts,
+        "category_volumes": categories, "recommendations": recommendations,
         "old_backup_count": old_copies.count() if old_copies is not None else 0,
         "old_backup_bytes": sum(b.size for b in old_copies) if old_copies is not None else 0})
 
@@ -107,12 +124,11 @@ def catalog(request):
     files = list(DataFile.objects.select_related("dataset__category", "dataset__owner").filter(dataset__in=scope).exclude(status="deleted"))
     q = request.GET.get("q", "").strip().casefold()
     category = request.GET.get("category", "")
-    status = request.GET.get("status", "")
-    if status not in ("active", "archived"):
-        status = ""
+    inactive = request.GET.get("inactive") == "1"
+    # The inactive screen reviews all stored files; the regular catalog opens active files only.
+    status = "" if inactive else ("archived" if request.GET.get("status") == "archived" else "active")
     kind = request.GET.get("kind", "")
     department = request.GET.get("department", "")
-    inactive = request.GET.get("inactive") == "1"
     dark_days, now = config().dark_days, timezone.now()
     all_kinds = sorted({f.kind for f in files})
     departments = sorted({f.dataset.department for f in files if f.dataset.department})
@@ -165,14 +181,25 @@ def catalog(request):
         file.can_delete_inactive = inactive and file.dataset_id in editable_ids
     query = request.GET.copy()
     query.pop("page", None)
-    if not status:
+    if inactive:
         query.pop("status", None)
+    else:
+        query["status"] = status
+    tabs = []
+    for value, label in (("active", "Активные"), ("archived", "Архив")):
+        tab_query = query.copy()
+        tab_query["status"] = value
+        tab_query.pop("inactive", None)
+        tabs.append({"value": value, "label": label, "query": tab_query.urlencode(),
+                     "count": sum(f.status == value for f in files)})
+    reset_query = "inactive=1" if inactive else "status=" + status
     return render(request, "catalog.html", {"page": page, "dataset_count": scope.count(),
         "file_count": len(files), "categories": Category.objects.all(),
         "kinds": all_kinds, "departments": departments, "params": query.urlencode(),
         "inactive": inactive, "dark_days": dark_days, "status": status,
+        "catalog_tabs": tabs, "reset_query": reset_query,
         "can_delete_files": inactive and bool(editable_ids),
-        "datasets": scope.none() if inactive or status else scope.filter(files__isnull=True)})
+        "datasets": scope.filter(files__isnull=True) if status == "active" and not q and not category else scope.none()})
 
 
 @login_required
@@ -212,7 +239,13 @@ def dataset_form(request, pk=None):
 def detail(request, pk):
     dataset = get_object_or_404(available_datasets(request.user), pk=pk)
     files = list(dataset.files.exclude(status="deleted").order_by("-version"))
+    pending = ActionRequest.objects.filter(file__dataset=dataset, state="pending")
+    if role(request.user) != "admin":
+        pending = pending.filter(requested_by=request.user)
+    pending_pairs = set(pending.values_list("file_id", "action"))
     for file in files:
+        file.archive_pending = (file.pk, "archive") in pending_pairs
+        file.delete_pending = (file.pk, "delete") in pending_pairs
         copies = list(DataFile.objects.filter(dataset__in=available_datasets(request.user), sha256=file.sha256)
             .exclude(status="deleted").order_by("imported_at", "id").values_list("pk", flat=True))
         file.is_duplicate = len(copies) > 1
@@ -373,6 +406,7 @@ def file_action(request, file_id):
             "duplicate": "Дубликат подтверждён. Запрос на удаление создан.",
             "link": "Файл перенесён в выбранный набор.",
             "delete": "Запрос на удаление создан.",
+            "archive": "Запрос на архивирование создан.",
         }[action])
     except ValueError as error:
         messages.error(request, str(error))
@@ -465,23 +499,115 @@ def scan(request, pk):
 
 @login_required
 def lifecycle(request):
-    return redirect("preferences" if role(request.user) in ("admin", "steward") else "catalog")
+    return redirect("staff_requests")
+
+
+def mark_requests_seen(user, through):
+    profile = getattr(user, "profile", None)
+    if profile is None:
+        profile = Profile.objects.create(user=user, role=role(user))
+    if through > profile.requests_seen_through:
+        profile.requests_seen_through = through
+        profile.save(update_fields=["requests_seen_through"])
+
+
+@login_required
+def staff_requests(request):
+    require_role(request.user, "admin", "owner", "steward", "auditor")
+    items = ActionRequest.objects.select_related("file__dataset", "dataset", "requested_by__profile")
+    if role(request.user) not in ("admin", "auditor"):
+        items = items.filter(requested_by=request.user)
+    history = request.GET.get("state") == "history"
+    items = items.exclude(state="pending") if history else items.filter(state="pending")
+    if role(request.user) == "admin" and not history:
+        mark_requests_seen(request.user, items.aggregate(last=Max("pk"))["last"] or 0)
+    page = Paginator(items.order_by("-created_at", "-pk"), 15).get_page(request.GET.get("page"))
+    visible = set(available_datasets(request.user).values_list("pk", flat=True))
+    for item in page:
+        target = item.dataset if item.dataset_id else item.file.dataset
+        item.target_dataset = target
+        item.can_open_target = target.pk in visible and (item.dataset_id or item.file.status != "deleted")
+    return render(request, "requests.html", {"page": page, "history": history,
+        "params": "state=history" if history else ""})
+
+
+@login_required
+@require_POST
+def dismiss_requests(request):
+    require_role(request.user, "admin")
+    try:
+        through = int(request.POST.get("through", "0"))
+    except ValueError:
+        return HttpResponse(status=400)
+    latest = ActionRequest.objects.aggregate(last=Max("pk"))["last"] or 0
+    mark_requests_seen(request.user, max(0, min(through, latest)))
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"ok": True})
+    return redirect("staff_requests")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def file_request(request, file_id, action):
+    if action not in ("archive", "delete"):
+        raise Http404
+    file = get_object_or_404(DataFile.objects.exclude(status="deleted"), pk=file_id)
+    if not can_edit(request.user, file.dataset):
+        raise PermissionDenied
+    if action == "archive" and file.status == "archived":
+        messages.info(request, "Файл уже находится в архиве.")
+        return redirect("detail", pk=file.dataset_id)
+    if request.method == "POST":
+        if request.POST.get("confirm") != "yes":
+            messages.error(request, "Подтвердите выбранную операцию.")
+        else:
+            try:
+                reason = request.POST.get("reason", "").strip()
+                if len(reason) > 1000:
+                    raise ValueError("Причина должна содержать не более 1000 символов.")
+                item = request_action(file, action, request.user, reason or "Запрос сотрудника")
+                if role(request.user) == "admin":
+                    execute_action(item, request.user, True)
+                    messages.success(request, "Файл переведён в архив." if action == "archive" else "Файл удалён.")
+                    return redirect("detail", pk=file.dataset_id)
+                messages.success(request, "Запрос отправлен администратору.")
+                return redirect("staff_requests")
+            except ValueError as error:
+                messages.error(request, str(error))
+    return render(request, "file_request.html", {"file": file, "action": action})
+
+
+@login_required
+@require_POST
+def file_activate(request, file_id):
+    file = get_object_or_404(DataFile.objects.exclude(status="deleted"), pk=file_id)
+    if not can_edit(request.user, file.dataset):
+        raise PermissionDenied
+    try:
+        activate_file(file, request.user)
+        messages.success(request, "Файл возвращён в активные. Дата обращения обновлена.")
+    except ValueError as error:
+        messages.error(request, str(error))
+    return redirect("detail", pk=file.dataset_id)
 
 
 @login_required
 @require_POST
 def decision(request, pk):
     require_role(request.user, "admin")
-    if request.POST.get("confirm") != "yes":
+    choice = request.POST.get("decision")
+    if choice not in ("accept", "reject"):
+        return HttpResponse(status=400)
+    if choice == "accept" and request.POST.get("confirm") != "yes":
         messages.error(request, "Подтвердите выбранную операцию флажком.")
-        return redirect("/preferences/#pending")
+        return redirect("staff_requests")
     item = get_object_or_404(ActionRequest, pk=pk)
     try:
-        execute_action(item, request.user, request.POST.get("decision") == "accept")
+        execute_action(item, request.user, choice == "accept")
         messages.success(request, "Решение сохранено.")
     except ValueError as error:
         messages.error(request, str(error))
-    return redirect("/preferences/#pending")
+    return redirect("staff_requests")
 
 
 @login_required
@@ -494,13 +620,8 @@ def retention(request):
 
 
 def calculation_context(request, form, category_form=None, category=None):
-    pending = ActionRequest.objects.filter(action="delete", state="pending")
-    if role(request.user) != "admin":
-        scope = available_datasets(request.user)
-        pending = pending.filter(Q(file__dataset__in=scope) | Q(dataset__in=scope))
-    pending = pending.select_related("file__dataset", "dataset")
     return {"form": form, "category_form": category_form or CategoryForm(instance=category),
-            "category_item": category, "categories": Category.objects.all(), "pending": pending,
+            "category_item": category, "categories": Category.objects.all(),
             "open_retention": "category" in request.GET or category is not None or bool(category_form and category_form.is_bound)}
 
 
