@@ -178,6 +178,53 @@ if (source) {
   window.addEventListener("resize", () => {cancelAnimationFrame(frame); frame = requestAnimationFrame(draw);});
 }
 
+// All consequential forms share one confirmation dialog; the server still requires confirm=yes.
+const confirmation = document.getElementById("action-confirmation");
+let pendingAction = null, approvedForm = null;
+function submitConfirmed(form, button) {
+  const flag = document.createElement("input");
+  flag.type = "hidden"; flag.name = "confirm"; flag.value = "yes";
+  form.append(flag);
+  try {
+    approvedForm = form;
+    form.requestSubmit(button || undefined);
+  } finally {
+    approvedForm = null;
+    flag.remove();
+  }
+}
+document.addEventListener("submit", event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form === approvedForm) return;
+  const button = event.submitter || form.querySelector("button[data-confirm]");
+  const message = button?.dataset.confirm;
+  if (!message) return;
+  event.preventDefault();
+  if (!confirmation || typeof confirmation.showModal !== "function") {
+    if (window.confirm(message)) submitConfirmed(form, button);
+    return;
+  }
+  pendingAction = {form, button};
+  document.getElementById("confirmation-message").textContent = message;
+  confirmation.querySelector("[data-confirm-accept]").classList.toggle("danger", button.classList.contains("danger"));
+  confirmation.showModal();
+});
+if (confirmation) {
+  confirmation.querySelector("[data-confirm-cancel]").addEventListener("click", () => confirmation.close());
+  confirmation.querySelector("[data-confirm-accept]").addEventListener("click", () => {
+    const action = pendingAction;
+    pendingAction = null;
+    confirmation.close();
+    if (action?.form.isConnected && action.button.isConnected) submitConfirmed(action.form, action.button);
+  });
+  confirmation.addEventListener("close", () => { pendingAction = null; });
+  confirmation.addEventListener("click", event => {
+    if (event.target !== confirmation) return;
+    const bounds = confirmation.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) confirmation.close();
+  });
+}
+
 const notificationForm = document.querySelector("[data-dismiss-notification]");
 if (notificationForm) notificationForm.addEventListener("submit", async event => {
   event.preventDefault();
