@@ -201,10 +201,10 @@ class Configuration(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     dark_days = models.PositiveIntegerField("Порог неактивности, дней", default=180)
     capacity_gb = models.FloatField("Плановая ёмкость активных данных, ГБ", default=1)
-    price = models.FloatField("Стоимость, ₽ / ГБ / месяц", default=3)
-    energy = models.FloatField("Энергопотребление, кВт ч / ГБ / месяц", default=0.02)
+    price = models.FloatField("Стоимость, ₽ / ГБ / месяц", default=2.212822)
+    energy = models.FloatField("Энергопотребление, кВт ч / ГБ / месяц", default=0.000468)
     coefficient_source = models.CharField("Источник коэффициентов", max_length=300,
-        default="Учебные допущения для демонстрации, заменить показателями выбранного хранилища")
+        default="Yandex Object Storage, 10.12.2026; Cloud Carbon Footprint, HDD. 30 суток, десятичный ГБ; без бесплатной квоты, репликации и охлаждения.")
     weights = models.JSONField(default=dict)
 
 
