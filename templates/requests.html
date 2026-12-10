@@ -12,8 +12,7 @@
   </div>
   {% if can_admin and item.state == 'pending' %}
   <form action="{% url 'decision' item.pk %}" method="post">{% csrf_token %}
-    <label class="check"><input type="checkbox" name="confirm" value="yes" required>Подтверждаю выполнение</label>
-    <div class="actions"><button name="decision" value="accept" class="{% if item.action == 'delete' %}danger{% endif %}">{{ item.get_action_display }}</button><button name="decision" value="reject" class="secondary" formnovalidate>Отклонить</button></div>
+    <div class="actions"><button data-confirm="{% if item.action == 'archive' %}Вы уверены, что хотите архивировать{% else %}Вы уверены, что хотите удалить{% endif %} {% if item.dataset_id %}набор «{{ item.dataset.title }}» и все его файлы{% else %}файл «{{ item.file.filename }}»{% endif %}?" name="decision" value="accept" class="{% if item.action == 'delete' %}danger{% endif %}">{{ item.get_action_display }}</button><button data-confirm="Отклонить запрос сотрудника? Данные останутся без изменений." name="decision" value="reject" class="secondary" formnovalidate>Отклонить</button></div>
   </form>
   {% endif %}
 </section>

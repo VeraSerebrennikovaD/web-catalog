@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block content %}
 <a class="breadcrumb" href="{% url 'catalog' %}?inactive=1">← Давно не использовались</a><div class="heading"><h1>Удаление файла</h1></div>
 <section class="panel form-panel"><h2>{{ file.filename }}</h2><p class="muted">{{ file.size|filesizeformat }} / Последнее обращение: {{ file.last_access|date:"d.m.Y" }}</p><p>Файл будет удалён из каталога. Убедитесь, что он больше не нужен.</p>{% if not can_admin %}<p>Удаление выполнится после подтверждения администратора.</p>{% endif %}
-<form method="post">{% csrf_token %}<label class="check"><input type="checkbox" name="confirm" value="yes" required>Подтверждаю удаление файла</label><div class="actions"><button class="danger">{% if can_admin %}Удалить файл{% else %}Отправить запрос администратору{% endif %}</button><a href="{% url 'catalog' %}?inactive=1">Отмена</a></div></form></section>
+<form method="post">{% csrf_token %}<div class="actions"><button data-confirm='{% if can_admin %}Вы уверены, что хотите удалить файл «{{ file.filename }}»?{% else %}Отправить администратору запрос на удаление файла «{{ file.filename }}»?{% endif %}' class="danger">{% if can_admin %}Удалить файл{% else %}Отправить запрос администратору{% endif %}</button><a href="{% url 'catalog' %}?inactive=1">Отмена</a></div></form></section>
 {% endblock %}
