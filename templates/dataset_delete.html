@@ -4,5 +4,5 @@
 <section class="panel form-panel"><h2>{{ dataset.title }}</h2><p>Набор и все его файлы будут удалены из каталога.</p>
 {% if files %}<ul class="delete-file-list">{% for file in files %}<li>{{ file.filename }} <span class="muted">/ {{ file.size|filesizeformat }}</span></li>{% endfor %}</ul>{% else %}<p class="muted">В наборе нет файлов.</p>{% endif %}
 {% if not can_admin %}<p>Удаление выполнится после подтверждения администратора.</p>{% endif %}
-<form method="post">{% csrf_token %}<label class="check"><input type="checkbox" name="confirm" value="yes" required>Подтверждаю удаление набора и его файлов</label><div class="actions"><button class="danger">{% if can_admin %}Удалить набор{% else %}Отправить запрос администратору{% endif %}</button><a href="{% url 'dataset_edit' dataset.pk %}">Отмена</a></div></form></section>
+<form method="post">{% csrf_token %}<div class="actions"><button data-confirm='{% if can_admin %}Вы уверены, что хотите удалить набор «{{ dataset.title }}» и все его файлы?{% else %}Отправить запрос на удаление набора «{{ dataset.title }}» и всех его файлов?{% endif %}' class="danger">{% if can_admin %}Удалить набор{% else %}Отправить запрос администратору{% endif %}</button><a href="{% url 'dataset_edit' dataset.pk %}">Отмена</a></div></form></section>
 {% endblock %}

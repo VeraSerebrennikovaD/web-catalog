@@ -36,6 +36,7 @@
 {% block content %}{% endblock %}
 {% if not user.is_authenticated %}</div></div>{% endif %}
 </main>
+{% if user.is_authenticated %}{% include 'confirm_dialog.html' %}{% endif %}
 {% if new_request_count %}<aside class="request-toast" role="status" aria-label="Новые запросы сотрудников">
 <a href="{% url 'staff_requests' %}"><strong>Новые запросы: {{ new_request_count }}</strong><span>Сотрудники ожидают решения.<br>Открыть запросы →</span></a>
 <form method="post" action="{% url 'dismiss_requests' %}" data-dismiss-notification>{% csrf_token %}<input type="hidden" name="through" value="{{ notification_through }}"><button class="toast-close" aria-label="Закрыть уведомление" title="Закрыть уведомление">×</button></form>
