@@ -234,10 +234,10 @@
           <mxGeometry x="48" y="306" width="330" height="20" as="geometry" />
         </mxCell>
         <mxCell id="Profile" value="" style="group;connectable=1;" vertex="1" parent="1">
-          <mxGeometry x="998.0" y="190.0" width="390" height="294" as="geometry" />
+          <mxGeometry x="998.0" y="190.0" width="390" height="318" as="geometry" />
         </mxCell>
         <mxCell id="Profile_frame" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#D3CADF;strokeWidth=1.4;fontFamily=Arial;fontSize=14;fontColor=#292638;align=left;verticalAlign=top;spacing=16;" vertex="1" parent="Profile">
-          <mxGeometry x="0" y="0" width="390" height="294" as="geometry" />
+          <mxGeometry x="0" y="0" width="390" height="318" as="geometry" />
         </mxCell>
         <mxCell id="Profile_head" value="" style="rounded=0;arcSize=12;whiteSpace=wrap;html=0;fillColor=#78618F;strokeColor=#D3CADF;strokeWidth=1.4;fontFamily=Arial;fontSize=14;fontColor=#292638;align=left;verticalAlign=top;spacing=16;" vertex="1" parent="Profile">
           <mxGeometry x="0" y="0" width="390" height="64" as="geometry" />
@@ -1037,7 +1037,7 @@
         <mxCell id="ActionRequest_head" value="" style="rounded=0;arcSize=12;whiteSpace=wrap;html=0;fillColor=#DCE4E9;strokeColor=#D3CADF;strokeWidth=1.4;fontFamily=Arial;fontSize=14;fontColor=#292638;align=left;verticalAlign=top;spacing=16;" vertex="1" parent="ActionRequest">
           <mxGeometry x="0" y="0" width="390" height="64" as="geometry" />
         </mxCell>
-        <mxCell id="ActionRequest_name" value="Запрос на удаление" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=17;fontColor=#292638;fontStyle=1;" vertex="1" parent="ActionRequest">
+        <mxCell id="ActionRequest_name" value="Запрос сотрудника" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=17;fontColor=#292638;fontStyle=1;" vertex="1" parent="ActionRequest">
           <mxGeometry x="16" y="9" width="358" height="25" as="geometry" />
         </mxCell>
         <mxCell id="ActionRequest_sql" value="ActionRequest / catalog_actionrequest" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=12;fontColor=#292638;fontStyle=0;" vertex="1" parent="ActionRequest">
@@ -1079,7 +1079,7 @@
         <mxCell id="flag_148" value="" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=10;fontColor=#78618F;fontStyle=1;" vertex="1" parent="ActionRequest">
           <mxGeometry x="12" y="162" width="29" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="field_149" value="action : varchar(12)" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=12;fontColor=#292638;fontStyle=0;" vertex="1" parent="ActionRequest">
+        <mxCell id="field_149" value="action : varchar(12) [archive / delete]" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=12;fontColor=#292638;fontStyle=0;" vertex="1" parent="ActionRequest">
           <mxGeometry x="48" y="162" width="330" height="20" as="geometry" />
         </mxCell>
         <mxCell id="flag_150" value="" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=10;fontColor=#78618F;fontStyle=1;" vertex="1" parent="ActionRequest">
@@ -1552,6 +1552,9 @@
           <mxGeometry x="12" y="258" width="29" height="20" as="geometry" />
         </mxCell>
         <mxCell id="field_71" value="is_demo : bool" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=12;fontColor=#292638;fontStyle=0;" vertex="1" parent="Backup">
+          <mxGeometry x="48" y="258" width="330" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="profile_requests_seen" value="requests_seen_through : bigint" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=12;fontColor=#292638;fontStyle=0;" vertex="1" parent="Backup">
           <mxGeometry x="48" y="258" width="330" height="20" as="geometry" />
         </mxCell>
         <mxCell id="note_72" value="parent_id → предыдущая копия" style="text;html=0;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=11;fontColor=#6F687D;fontStyle=0;" vertex="1" parent="Backup">
