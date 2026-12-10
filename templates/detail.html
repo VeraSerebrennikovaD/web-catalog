@@ -19,6 +19,9 @@
 {% else %}<p class="success-text">Ошибок не найдено.</p>{% endif %}</details>{% endif %}
 {% endif %}
 <details><summary>Сведения о файле</summary><div class="meta-grid"><div><span>Добавлен</span>{{ f.imported_at|date:"d.m.Y H:i" }}</div><div><span>Последнее обращение</span>{{ f.last_access|date:"d.m.Y H:i"|default:"Неизвестно" }}</div><div><span>Формат</span>{{ f.kind|upper }}</div></div></details>
-{% if f.can_delete_duplicate %}<div class="file-delete"><a class="button danger small" href="{% url 'duplicate_delete' f.pk %}">Удалить дубликат</a></div>{% endif %}
+{% if editable %}<div class="file-delete actions">
+{% if f.status == 'archived' %}<form action="{% url 'file_activate' f.pk %}" method="post">{% csrf_token %}<button class="secondary small">Вернуть в активные</button></form>{% elif f.archive_pending %}<a class="caption" href="{% url 'staff_requests' %}">Архивирование ожидает решения</a>{% else %}<a class="button secondary small" href="{% url 'file_request' f.pk 'archive' %}">{% if can_admin %}Архивировать{% else %}Запросить архивирование{% endif %}</a>{% endif %}
+{% if f.delete_pending %}<a class="caption" href="{% url 'staff_requests' %}">Удаление ожидает решения</a>{% elif f.can_delete_duplicate %}<a class="button danger small" href="{% url 'duplicate_delete' f.pk %}">Удалить дубликат</a>{% else %}<a class="button danger small" href="{% url 'file_request' f.pk 'delete' %}">{% if can_admin %}Удалить файл{% else %}Запросить удаление{% endif %}</a>{% endif %}
+</div>{% endif %}
 </section>{% empty %}<div class="empty"><strong>В наборе пока нет файлов</strong></div>{% endfor %}
 {% endblock %}
