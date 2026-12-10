@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block title %}Запросы — научный каталог{% endblock %}{% block content %}
+<div class="heading"><div><h1>{% if can_audit %}Запросы сотрудников{% else %}Мои запросы{% endif %}</h1><p class="muted">Архивирование и удаление данных после решения администратора.</p></div></div>
+<nav class="view-tabs" aria-label="Состояние запросов"><a href="{% url 'staff_requests' %}" {% if not history %}aria-current="page"{% endif %}>Ожидают решения <span>{{ pending_request_count }}</span></a><a href="{% url 'staff_requests' %}?state=history" {% if history %}aria-current="page"{% endif %}>История</a></nav>
+{% for item in page %}
+<section class="panel request-card">
+  <div class="request-description">
+    <div class="request-label"><strong>{{ item.get_action_display }}{% if item.dataset_id %} набор{% else %} файл{% endif %}</strong><span class="quality-label neutral">{{ item.get_state_display }}</span></div>
+    <h2>{% if item.can_open_target %}<a href="{% url 'detail' item.target_dataset.pk %}{% if item.file_id %}#file-{{ item.file_id }}{% endif %}">{% endif %}{% if item.dataset_id %}{{ item.dataset.title }}{% else %}{{ item.file.filename }}{% endif %}{% if item.can_open_target %}</a>{% endif %}</h2>
+    {% if item.dataset_id %}<p class="caption">Вместе со всеми файлами набора.</p>{% endif %}
+    <p class="request-reason">{{ item.reason }}</p>
+    <p class="caption">{% if item.requested_by %}{{ item.requested_by.profile.display_name|default:item.requested_by.username }}{% elif item.reason == "Истёк срок хранения по категории" %}По срокам хранения{% else %}Удалённый сотрудник{% endif %} / {{ item.created_at|date:"d.m.Y H:i" }}{% if item.completed_at %}<br>Решение: {{ item.completed_at|date:"d.m.Y H:i" }}{% endif %}</p>
+  </div>
+  {% if can_admin and item.state == 'pending' %}
+  <form action="{% url 'decision' item.pk %}" method="post">{% csrf_token %}
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required>Подтверждаю выполнение</label>
+    <div class="actions"><button name="decision" value="accept" class="{% if item.action == 'delete' %}danger{% endif %}">{{ item.get_action_display }}</button><button name="decision" value="reject" class="secondary" formnovalidate>Отклонить</button></div>
+  </form>
+  {% endif %}
+</section>
+{% empty %}<section class="panel empty"><strong>{% if history %}Обработанных запросов пока нет{% else %}Нет запросов, ожидающих решения{% endif %}</strong></section>{% endfor %}
+{% include 'pagination.html' %}
+{% endblock %}

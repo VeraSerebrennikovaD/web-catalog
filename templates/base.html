@@ -23,6 +23,7 @@
     <a href="{% url 'dashboard' %}" {% if current == 'dashboard' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='chart' %}Состояние данных</a>
     <a href="{% url 'organization' %}" {% if current == 'organization' or current == 'employee_new' or current == 'employee_edit' or current == 'structure_new' or current == 'structure_edit' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='catalog' %}Сотрудники</a>
     {% if can_admin %}<a href="{% url 'backups' %}" {% if current == 'backups' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='backup' %}Резервные копии</a>{% endif %}
+    <a href="{% url 'staff_requests' %}" {% if current == 'staff_requests' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='journal' %}{% if can_audit %}Запросы сотрудников{% else %}Мои запросы{% endif %}{% if pending_request_count %}<span class="nav-count">{{ pending_request_count }}</span>{% endif %}</a>
     {% if can_audit %}<a href="{% url 'journal' %}" {% if current == 'journal' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='journal' %}Журнал</a>{% endif %}
     {% if can_manage %}<a href="{% url 'preferences' %}" {% if current == 'preferences' or current == 'category_edit' or current == 'categories' %}aria-current="page"{% endif %}>{% include 'icon.html' with name='settings' %}Параметры расчёта</a>{% endif %}
     <a class="about-link" href="{% url 'about' %}" {% if current == 'about' %}aria-current="page"{% endif %}>Об авторе</a>
@@ -35,5 +36,9 @@
 {% block content %}{% endblock %}
 {% if not user.is_authenticated %}</div></div>{% endif %}
 </main>
+{% if new_request_count %}<aside class="request-toast" role="status" aria-label="Новые запросы сотрудников">
+<a href="{% url 'staff_requests' %}"><strong>Новые запросы: {{ new_request_count }}</strong><span>Сотрудники ожидают решения.<br>Открыть запросы →</span></a>
+<form method="post" action="{% url 'dismiss_requests' %}" data-dismiss-notification>{% csrf_token %}<input type="hidden" name="through" value="{{ notification_through }}"><button class="toast-close" aria-label="Закрыть уведомление" title="Закрыть уведомление">×</button></form>
+</aside>{% endif %}
 </body>
 </html>
